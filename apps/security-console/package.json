@@ -12,6 +12,7 @@
     "bundle:lambda": "esbuild server/reaper.js --bundle --platform=node --target=node22 --format=cjs --outfile=build/index.js"
   },
   "dependencies": {
+    "@aws-sdk/client-bedrock-agentcore": "^3.1181.0",
     "@aws-sdk/client-dynamodb": "^3.0.0",
     "@aws-sdk/client-ec2": "^3.0.0",
     "@aws-sdk/client-s3": "^3.0.0",

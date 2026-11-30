@@ -12,7 +12,7 @@ const app=express(); app.disable('x-powered-by'); app.use(express.json({limit:'1
 const sqs=new SQSClient({}); const s3=new S3Client({});
 app.get('/health',(_req,res)=>res.json({ok:true}));
 installAuth(app);
-app.get('/api/config',async(req,res)=>res.json({...await readTargets(),canManageTargets:req.isAdmin,model:'GLM 5.3',graceSeconds:600}));
+app.get('/api/config',async(req,res)=>res.json({...await readTargets(),canManageTargets:req.isAdmin,model:'GLM 5.3',graceSeconds:600,agentcore:{enabled:Boolean(process.env.AGENTCORE_RUNTIME_ARN),region:process.env.AWS_REGION}}));
 app.post('/api/admin/targets',requireAdmin,async(req,res)=>res.json(await saveTargets(req.body,req.identity.username)));
 app.get('/api/gpu',async(req,res)=>{const s=await status();res.json({...s,sessions:undefined,jobs:undefined,mySession:Boolean(s.sessions[req.identity.sub]),mySessionExpiresAt:s.sessions[req.identity.sub]||null});});
 app.post('/api/demo/start',async(req,res)=>{await mutate(s=>transition(s,{type:'begin',user:req.identity.sub},nowSeconds()));res.status(202).json({accepted:true});});
@@ -23,6 +23,7 @@ app.get('/api/scans',async(req,res)=>res.json(await listJobs(req.identity.sub)))
 app.post('/api/scans',async(req,res)=>{
   const {repos,hosts}=await readTargets();
   let input;try{input=validateScan(req.body,repos,hosts);}catch(e){return res.status(400).json({error:e.message});}
+  if(input.engine==='agentcore'&&!process.env.AGENTCORE_RUNTIME_ARN)return res.status(503).json({error:'AgentCore 尚未配置'});
   if(!(await status()).ready) return res.status(409).json({error:'模型仍在预热，请等待就绪后提交'});
   const id=randomUUID();const item={pk:`JOB#${id}`,id,owner:req.identity.sub,createdAt:nowSeconds(),status:'queued',...input};
   await mutate(s=>transition(s,{type:'job',id,user:req.identity.sub},nowSeconds()));

@@ -69,3 +69,15 @@ API 和 Worker 镜像分别为 `632930644527.dkr.ecr.ap-south-1.amazonaws.com/st
 GPU 冷启动包含模型加载，不能保证即时就绪；Spot 再次启动取决于容量。ECS Worker、API、ALB 等资源持续运行，十分钟自动停止只针对 GPU。外部脚本任务不在应用的租约记录内，接管前需确认此前的测试已结束。
 
 历史扫描入口支持按目标搜索、状态筛选及每页 40 条加载更多，记录按用户隔离并持久保存在 DynamoDB。页面提供扫描总耗时和待核验发现，报告保存 Strix 原始输出；尚未实现页面级 TTFT/E2E 汇总、私有仓库凭证输入或 API 专用认证配置。
+
+## AgentCore Runtime entry
+
+The AgentCore Runtime navigation runs authorized GitHub repository, Web and API scans in Mumbai using AGENTCORE_RUNTIME_ARN and AGENTCORE_REPORT_BUCKET. Worker permissions include runtime invocation/session cleanup and read access to the runtime report prefix. Both ECS and Runtime use the same repository/host authorization checks. GPU state `stopPaused: true` suspends the console idle stop; clear it to restore the 10-minute idle policy. The host glm53-idle-stop.service must also be resumed when restoring automatic shutdown.
+
+2026-11-30：前端已发布到 https://dddps7roghlvq.cloudfront.net ，CloudFront 缓存失效完成。API 与 Worker 镜像使用 `agentcore-20261130`，任务修订版分别为 4 和 2。14 项本地测试、前端构建和 Lambda 打包通过；线上登录、AgentCore 配置（ap-south-1）与 GPU 暂停停机状态检查通过。本次尚未通过前端提交完整扫描；Runtime 自身的完整扫描已单独验证。按用户要求，GPU 保持运行，控制器停机逻辑和主机 idle-stop 服务均已暂停。
+
+API 与 Worker 的 ECS 部署均为 `COMPLETED`。在实际 Worker 容器中使用任务角色调用 Runtime `status`，返回 `idle`；随后 `StopRuntimeSession` 成功，验证了 SDK 响应解析和运行时调用/清理权限（SSM command `2223793e-cb68-4a9e-a157-66434cea6c53`）。
+
+2026-11-30：授权目标保存保留输入的大小写，授权匹配仍忽略 GitHub 仓库和主机名称的大小写。15 项本地测试通过，覆盖大小写保留、持久化和授权校验。API 镜像 `case-preserve-20261130`、任务修订版 5 已部署，ECS 状态 `COMPLETED`；线上登录及配置、GPU 接口均返回 200，`stopPaused` 保持 `true`。此前已转为小写的记录需重新输入期望的大小写并保存。
+
+2026-11-30 后续更新：API 镜像 `github-20261130`、任务修订版 6 已部署，AgentCore Runtime 支持与 ECS 相同的 GitHub 授权目标。通过控制台对 `https://github.com/milan9527/SecurityScan` 完成端到端扫描验证，耗时 208 秒，生成 22,600 字节报告；本次简短静态验证报告为 0 项发现。GPU 的 10 分钟无活动自动停机已恢复：`stopPaused: false`，主机 `glm53-idle-stop.service` 已启用。Runtime 13 项测试、控制台 15 项测试及前端构建通过。

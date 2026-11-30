@@ -43,3 +43,26 @@ test('activity and other users extend protection, reads do not',()=>{
  assert.equal(transition(s,{type:'reserveStop'},999).phase,'starting');
  assert.equal(transition(s,{type:'reserveStop'},1000).phase,'stopping');
 });
+test('paused GPU never reserves stop after inactivity',()=>{
+ const s={...initial(),phase:'active',stopPaused:true,stopAt:1};
+ assert.equal(transition(s,{type:'reserveStop'},999999).phase,'active');
+});
+test('AgentCore accepts authorized code, web and API targets',()=>{
+ const input={engine:'agentcore',kind:'web',target:'https://example.com',mode:'quick',authorized:true};
+ assert.equal(validateScan(input,[],['example.com']).engine,'agentcore');
+ assert.throws(()=>validateScan({...input,engine:'other'},[],['example.com']));
+ assert.throws(()=>validateScan({...input,kind:'code'},[],['example.com']));
+ assert.throws(()=>validateScan(input,[],[]));
+ const code={...input,kind:'code',target:'https://github.com/milan9527/SecurityScan'};
+ assert.equal(validateScan(code,['milan9527/SecurityScan'],[]).target,code.target);
+ assert.throws(()=>validateScan(code,[],['github.com']));
+ assert.throws(()=>validateScan({...code,target:code.target+'/other'},['milan9527/SecurityScan'],[]));
+ assert.equal(validateScan({...input,kind:'api'},[],['example.com']).kind,'api');
+});
+
+test('mixed-case saved targets authorize equivalent hosts and repos',()=>{
+ const input={kind:'code',target:'https://github.com/owner/repo',mode:'quick',authorized:true};
+ assert.equal(validateScan(input,['Owner/Repo'],[]).kind,'code');
+ assert.equal(validateScan({...input,kind:'web',target:'https://app.example.com/CaseSensitive'},[],['APP.Example.COM:443']).target,'https://app.example.com/CaseSensitive');
+ assert.throws(()=>validateScan({...input,kind:'web',target:'https://other.example.com'},[],['APP.Example.COM']));
+});

@@ -1,0 +1,65 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Private AgentCore subnets and internet egress alongside the existing Mumbai GLM GPU
+Resources:
+  Eip:
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+  Nat:
+    Type: AWS::EC2::NatGateway
+    Properties:
+      AllocationId: !GetAtt Eip.AllocationId
+      SubnetId: subnet-067474a3e1e0e2ff2
+  SubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: vpc-06543821591d82596
+      AvailabilityZone: ap-south-1a
+      CidrBlock: 172.31.48.0/24
+  SubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: vpc-06543821591d82596
+      AvailabilityZone: ap-south-1b
+      CidrBlock: 172.31.49.0/24
+  Routes:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: vpc-06543821591d82596
+  DefaultRoute:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref Routes
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId: !Ref Nat
+  AssocA:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref SubnetA
+      RouteTableId: !Ref Routes
+  AssocB:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref SubnetB
+      RouteTableId: !Ref Routes
+  RuntimeSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Strix AgentCore outbound access
+      VpcId: vpc-06543821591d82596
+      SecurityGroupEgress:
+        - IpProtocol: '-1'
+          CidrIp: 0.0.0.0/0
+  ModelIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: sg-0715f5b5ff0bf83c3
+      IpProtocol: tcp
+      FromPort: 8000
+      ToPort: 8000
+      SourceSecurityGroupId: !Ref RuntimeSecurityGroup
+Outputs:
+  Subnets:
+    Value: !Join [',', [!Ref SubnetA, !Ref SubnetB]]
+  SecurityGroup:
+    Value: !Ref RuntimeSecurityGroup

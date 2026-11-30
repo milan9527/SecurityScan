@@ -1,0 +1,16 @@
+version: 0.2
+phases:
+  pre_build:
+    commands:
+      - aws ecr get-login-password --region "$AWS_DEFAULT_REGION" | docker login --username AWS --password-stdin "$REGISTRY"
+      - docker info
+  build:
+    commands:
+      - docker build --platform linux/arm64 -f strix-agentcore-microvm/Dockerfile.sandbox -t strix-sandbox:microvm strix-src
+      - docker build --platform linux/arm64 -f strix-agentcore-microvm/Dockerfile -t "$REGISTRY/strix-agentcore-microvm:$IMAGE_TAG" .
+      - test "$(docker image inspect "$REGISTRY/strix-agentcore-microvm:$IMAGE_TAG" --format '{{.Architecture}}')" = arm64
+      - test "$(docker image inspect "$REGISTRY/strix-agentcore-microvm:$IMAGE_TAG" --format '{{.Size}}')" -lt 10737418240
+  post_build:
+    commands:
+      - test "$CODEBUILD_BUILD_SUCCEEDING" = 1
+      - docker push "$REGISTRY/strix-agentcore-microvm:$IMAGE_TAG"

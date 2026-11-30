@@ -34,25 +34,27 @@ export function transition(s, action, now) {
   } else if (action.type === 'finish') {
     delete n.jobs[action.id]; n = sweep(n,now);
   } else if (action.type === 'reserveStop') {
-    if (!['starting','active'].includes(n.phase) || n.stopAt === null || n.stopAt > now || Object.keys(n.jobs).length || Object.keys(n.sessions).length) return n;
+    if (n.stopPaused || !['starting','active'].includes(n.phase) || n.stopAt === null || n.stopAt > now || Object.keys(n.jobs).length || Object.keys(n.sessions).length) return n;
     n.phase = 'stopping';
   }
   return n;
 }
 export function validateScan(input, allowedRepos, allowedHosts) {
   const kind = input.kind;
+  const engine = input.engine || 'ecs';
+  if (!['ecs','agentcore'].includes(engine)) throw new Error('无效执行环境');
   if (!['code','web','api'].includes(kind)) throw new Error('请选择代码、Web 或 API 扫描');
   let url;
   try { url = new URL(input.target); } catch { throw new Error('请输入完整的 HTTPS URL'); }
   if (url.protocol !== 'https:' || url.username || url.password || url.hash || url.search) throw new Error('目标必须是无凭据和查询参数的 HTTPS URL');
   if (kind === 'code') {
     const repo = url.pathname.replace(/\.git$/, '').replace(/\/$/, '');
-    if (url.hostname !== 'github.com' || url.port || !/^\/[\w.-]+\/[\w.-]+$/.test(repo) || !allowedRepos.includes(repo.slice(1).toLowerCase())) throw new Error('代码仓库不在管理员配置的授权列表中');
+    if (url.hostname !== 'github.com' || url.port || !/^\/[\w.-]+\/[\w.-]+$/.test(repo) || !allowedRepos.some(value=>value.toLowerCase()===repo.slice(1).toLowerCase())) throw new Error('代码仓库不在管理员配置的授权列表中');
     url = new URL(`https://github.com${repo}`);
-  } else if (!allowedHosts.includes(url.host.toLowerCase())) throw new Error('测试域名不在管理员配置的授权列表中');
+  } else if (!allowedHosts.some(value=>new URL('https://'+value).host===url.host)) throw new Error('测试域名不在管理员配置的授权列表中');
   if (!['quick','standard','deep'].includes(input.mode)) throw new Error('无效扫描深度');
   if (input.authorized !== true) throw new Error('请确认你有权测试此目标');
   const instructions = String(input.instructions || '').trim();
   if (instructions.length > 4000) throw new Error('测试说明最多 4000 字符');
-  return {kind, target:url.href.replace(/\/$/,''),mode:input.mode,instructions};
+  return {kind, engine, target:url.href.replace(/\/$/,''),mode:input.mode,instructions};
 }

@@ -1,0 +1,122 @@
+{
+  "region": "ap-south-1",
+  "account_id": "632930644527",
+  "status": "runtime_ready_gpu_idle_stop_enabled",
+  "runtime_deployed": true,
+  "ecr_repository": "632930644527.dkr.ecr.ap-south-1.amazonaws.com/strix-agentcore-microvm",
+  "image_tag": "github-flat-20261130",
+  "source_bucket": "strix-microvm-build-632930644527-us-east-1",
+  "source_key": "source/github-runtime-fix.zip",
+  "codebuild_project": "strix-agentcore-microvm",
+  "codebuild_id": "strix-agentcore-microvm:7d81ebf1-abdf-4486-8974-7012f908466d",
+  "codebuild_role": "arn:aws:iam::632930644527:role/strix-microvm-codebuild",
+  "log_group": "/aws/codebuild/strix-agentcore-microvm",
+  "image_digest": "sha256:c61f4cf263abd32ecb01c8616602242736641185b1820bb42b1cbe955a3c470c",
+  "image_build_status": "SUCCEEDED",
+  "iam_quota_request_id": "6965c6815c0b4ef7b2ab5894cddeebc26Zr44WAK",
+  "iam_quota_request_status": "APPROVED",
+  "stack_name": "strix-agentcore-microvm",
+  "stack_status": "UPDATE_COMPLETE",
+  "runtime_id": "strix_microvm-XyCxJLGrBM",
+  "runtime_arn": "arn:aws:bedrock-agentcore:ap-south-1:632930644527:runtime/strix_microvm-XyCxJLGrBM",
+  "runtime_status": "READY",
+  "runtime_version": "6",
+  "runtime_role": "arn:aws:iam::632930644527:role/strix-agentcore-microvm-RuntimeRole-U9GBSwtWbXRi",
+  "report_bucket": "strix-agentcore-microvm-reports-cgjog9ea2ztf",
+  "deployed_at": "2026-11-30T11:21:43Z",
+  "iam_roles_quota": 2000,
+  "full_scan_verified": true,
+  "previous_virginia_deployment": {
+    "runtime_arn": "arn:aws:bedrock-agentcore:us-east-1:632930644527:runtime/strix_microvm-NMVRs87QFE",
+    "runtime_id": "strix_microvm-NMVRs87QFE",
+    "report_bucket": "strix-agentcore-microvm-reports-zn9fuq0cmcvp",
+    "runtime_status": "READY",
+    "cloud_smoke_test": {
+      "action": "status",
+      "http_status": 200,
+      "response": {
+        "status": "idle"
+      },
+      "session_id": "f21d263c-7b12-4c9f-82a3-62bcba5b8acd",
+      "session_stopped": true
+    }
+  },
+  "model_endpoint": "http://172.31.46.222:8000/v1",
+  "gpu_instance_id": "i-0b33a1d2ee1a2065f",
+  "gpu_idle_stop_seconds": 600,
+  "gpu_idle_stop_verified": false,
+  "network_mode": "VPC",
+  "network_stack": "strix-agentcore-network",
+  "runtime_subnets": [
+    "subnet-08f1437523e6eae09",
+    "subnet-0c5e32c2520a6660b"
+  ],
+  "runtime_security_group": "sg-056bb3e52da64163c",
+  "cloud_smoke_test": {
+    "action": "status",
+    "http_status": 200,
+    "response": {
+      "status": "idle"
+    },
+    "session_id": "69d65911-00e9-4a83-8cba-ff2408a71221",
+    "session_stopped": true
+  },
+  "model_verified": true,
+  "model_verification": {
+    "verified_at": "2026-11-30T11:34:33Z",
+    "model": "glm-5.3",
+    "tool_call": "add(19,23)",
+    "tool_result": "42",
+    "final_answer": "42",
+    "ssm_command_id": "af8f8ec2-80df-4186-9868-c3bb1e333f29"
+  },
+  "full_scan_test": {
+    "session_id": "69d65911-00e9-4a83-8cba-ff2408a71221",
+    "target": "http://172.31.46.222:8001",
+    "target_type": "owned_disposable_sql_injection_fixture",
+    "status": "completed",
+    "exit_code": 2,
+    "persisted": true,
+    "artifact_count": 8,
+    "finding_count": 1,
+    "finding": "SQL injection in GET /search?q (owned disposable fixture)",
+    "severity": "High",
+    "cvss": 7.5,
+    "report_uri": "s3://strix-agentcore-microvm-reports-cgjog9ea2ztf/strix/69d65911-00e9-4a83-8cba-ff2408a71221/strix_runs/172-31-46-222-8001_bb31/penetration_test_report.md",
+    "report_persisted_at": "2026-11-30T11:38:30Z",
+    "fixture_removed": true,
+    "temporary_ingress_removed": true,
+    "session_stopped": true
+  },
+  "gpu_idle_stop_verification": {
+    "monitoring_started_at": "2026-11-30T11:44:03Z",
+    "expected_stop_after": "2026-11-30T11:54:03Z",
+    "service": "glm53-idle-stop.service",
+    "service_enabled": true,
+    "shutdown_behavior": "stop",
+    "inference_counters_stable": true,
+    "running_or_queued_requests": 0,
+    "configuration_command_id": "f5908a76-9262-4fc7-b212-3eca786fe7ae",
+    "metrics_probe_command_id": "91038202-c2af-4566-aa92-6e7d89f55e21",
+    "status": "enabled_service_active",
+    "resumed_at": "2026-11-30T13:10:03Z",
+    "resume_command_id": "7be7b5c9-6805-46a5-a7ad-900f3364e0de"
+  },
+  "gpu_idle_stop_paused": false,
+  "updated_at": "2026-11-30T13:02:45Z",
+  "github_scan_test": {
+    "job_id": "4fd1cdd4-dfbb-493b-a13b-841920e060fb",
+    "target": "https://github.com/milan9527/SecurityScan",
+    "status": "completed",
+    "duration_seconds": 208,
+    "exit_code": 0,
+    "finding_count": 0,
+    "report_download_verified": true,
+    "artifact_bytes": 22600,
+    "artifact_key": "reports/74dd1b14-b061-4190-9eb1-b5220d61a857/4fd1cdd4-dfbb-493b-a13b-841920e060fb.tar.gz",
+    "report_path": "strix_runs/securityscan_004d/penetration_test_report.md",
+    "scope": "brief static repository review",
+    "completed_at": "2026-11-30T13:06:58Z"
+  },
+  "image_build_note": "Patched existing image, then flattened with scratch/COPY preserving image configuration; CodeBuild buildspec override stored in build record."
+}

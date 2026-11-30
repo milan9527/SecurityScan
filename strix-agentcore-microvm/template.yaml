@@ -1,0 +1,149 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Strix in an AgentCore Runtime microVM (ARM64 container)
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
+  com.aws.cloudformation.Context:
+    why: Run controller and tools together in a session-isolated microVM; preserve reports after session expiry.
+    must:
+      - Use ARM64 image under the Runtime image size limit.
+Parameters:
+  RuntimeName:
+    Type: String
+    Default: strix_microvm
+    AllowedPattern: '[A-Za-z][A-Za-z0-9_]{0,47}'
+  ImageUri:
+    Type: String
+    Description: ARM64 ECR image URI, preferably pinned by digest
+  Model:
+    Type: String
+    Default: openai/glm-5.3
+  ModelBaseUrl:
+    Type: String
+    Default: ''
+    Description: OpenAI-compatible endpoint reachable from Runtime
+  ModelSecretArn:
+    Type: String
+    Default: ''
+    Description: Secrets Manager secret ARN containing a JSON field named api_key
+  VpcSubnets:
+    Type: CommaDelimitedList
+    Default: ''
+  VpcSecurityGroup:
+    Type: String
+    Default: ''
+Conditions:
+  UseVpc: !Not [!Equals [!Ref VpcSecurityGroup, '']]
+  HasModelEndpoint: !Not [!Equals [!Ref ModelBaseUrl, '']]
+  HasModelSecret: !Not [!Equals [!Ref ModelSecretArn, '']]
+Resources:
+  Reports:
+    Type: AWS::S3::Bucket
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Keep scan reports after ephemeral session and stack deletion.
+        must: [Block public access and preserve report data.]
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      VersioningConfiguration:
+        Status: Enabled
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+  ReportsPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Reports
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource: [!GetAtt Reports.Arn, !Sub '${Reports.Arn}/*']
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+  RuntimeRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Allow Runtime to pull its image, write logs and export reports.
+        must: [Trust only AgentCore in this account and region.]
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: bedrock-agentcore.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnLike:
+                aws:SourceArn: !Sub arn:${AWS::Partition}:bedrock-agentcore:${AWS::Region}:${AWS::AccountId}:*
+      Policies:
+        - PolicyName: RuntimeAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: '*'
+              - Effect: Allow
+                Action: [ecr:BatchGetImage, ecr:GetDownloadUrlForLayer]
+                Resource: !Sub arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/*
+              - Effect: Allow
+                Action: [logs:CreateLogGroup, logs:CreateLogStream, logs:PutLogEvents, logs:DescribeLogStreams]
+                Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/bedrock-agentcore/runtimes/*
+              - Effect: Allow
+                Action: logs:DescribeLogGroups
+                Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:*
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub ${Reports.Arn}/strix/*
+  Runtime:
+    Type: AWS::BedrockAgentCore::Runtime
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Default microVM isolates each scan session; optional VPC networking reaches private models.
+        must:
+          - Controller and tools share the microVM without nested Docker.
+          - Configure a reachable model before starting scans.
+    Properties:
+      AgentRuntimeName: !Ref RuntimeName
+      RoleArn: !GetAtt RuntimeRole.Arn
+      AgentRuntimeArtifact:
+        ContainerConfiguration:
+          ContainerUri: !Ref ImageUri
+      NetworkConfiguration:
+        NetworkMode: !If [UseVpc, VPC, PUBLIC]
+        NetworkModeConfig: !If
+          - UseVpc
+          - Subnets: !Ref VpcSubnets
+            SecurityGroups: [!Ref VpcSecurityGroup]
+          - !Ref AWS::NoValue
+      ProtocolConfiguration: HTTP
+      LifecycleConfiguration:
+        IdleRuntimeSessionTimeout: 900
+        MaxLifetime: 28800
+      EnvironmentVariables:
+        STRIX_LLM: !Ref Model
+        LLM_API_BASE: !If [HasModelEndpoint, !Ref ModelBaseUrl, !Ref 'AWS::NoValue']
+        LLM_API_KEY: !If [HasModelSecret, !Sub '{{resolve:secretsmanager:${ModelSecretArn}:SecretString:api_key}}', 'local-private-endpoint']
+        REPORT_BUCKET: !Ref Reports
+Outputs:
+  RuntimeArn:
+    Description: ARN used to invoke the session Runtime
+    Value: !GetAtt Runtime.AgentRuntimeArn
+  ReportBucket:
+    Description: Retained private scan report bucket
+    Value: !Ref Reports

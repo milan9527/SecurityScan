@@ -8,20 +8,20 @@ export function normalizeTargets(input){
   if(items.length>100)throw bad('每类最多配置 100 个目标');
   return [...new Set(items.map(value=>{
    if(typeof value!=='string'||value.length>300)throw bad('目标格式无效');
-   const v=value.trim().toLowerCase();
+   const v=value.trim();
    if(kind==='repo'){
-    if(!/^[a-z0-9_-][a-z0-9_.-]*\/[a-z0-9_-][a-z0-9_.-]*$/.test(v))throw bad('仓库请填写 owner/repository，不包含 URL');
+    if(!/^[a-z0-9_-][a-z0-9_.-]*\/[a-z0-9_-][a-z0-9_.-]*$/i.test(v))throw bad('仓库请填写 owner/repository，不包含 URL');
     return v.replace(/\.git$/,'');
    }
    let url;try{url=new URL('https://'+v);}catch{throw bad('域名格式无效');}
-   if(!v||/[\s/@?#\\*]/.test(v)||url.username||url.password||url.pathname!=='/'||!/^([a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?::[0-9]+)?$/.test(v))throw bad('请填写完整域名，可含端口，不含协议、路径或通配符');
-   return url.host;
+   if(!v||/[\s/@?#\\*]/.test(v)||url.username||url.password||url.pathname!=='/'||!/^([a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?::[0-9]+)?$/i.test(v))throw bad('请填写完整域名，可含端口，不含协议、路径或通配符');
+   return v;
   }))];
  };
  return {repos:clean(input.repos,'repo'),hosts:clean(input.hosts,'host')};
 }
 export async function readTargets(){
- return await get(pk)||{repos:(process.env.ALLOWED_REPOS||'').toLowerCase().split(',').map(v=>v.trim()).filter(Boolean),hosts:(process.env.ALLOWED_HOSTS||'').toLowerCase().split(',').map(v=>v.trim()).filter(Boolean),version:0};
+ return await get(pk)||{repos:(process.env.ALLOWED_REPOS||'').split(',').map(v=>v.trim()).filter(Boolean),hosts:(process.env.ALLOWED_HOSTS||'').split(',').map(v=>v.trim()).filter(Boolean),version:0};
 }
 export async function saveTargets(input,username){
  const targets=normalizeTargets(input);

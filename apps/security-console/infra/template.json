@@ -51,6 +51,44 @@
     "AllowedHosts": {
       "Type": "String",
       "Default": ""
+    },
+    "AgentcoreRuntimeArn": {
+      "Type": "String",
+      "Default": ""
+    },
+    "AgentcoreReportBucket": {
+      "Type": "String",
+      "Default": ""
+    }
+  },
+  "Conditions": {
+    "AgentcoreConfigured": {
+      "Fn::And": [
+        {
+          "Fn::Not": [
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AgentcoreRuntimeArn"
+                },
+                ""
+              ]
+            }
+          ]
+        },
+        {
+          "Fn::Not": [
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AgentcoreReportBucket"
+                },
+                ""
+              ]
+            }
+          ]
+        }
+      ]
     }
   },
   "Resources": {
@@ -850,6 +888,46 @@
                 }
               ]
             }
+          },
+          {
+            "Fn::If": [
+              "AgentcoreConfigured",
+              {
+                "PolicyName": "agentcore",
+                "PolicyDocument": {
+                  "Version": "2012-10-17",
+                  "Statement": [
+                    {
+                      "Effect": "Allow",
+                      "Action": [
+                        "bedrock-agentcore:InvokeAgentRuntime",
+                        "bedrock-agentcore:StopRuntimeSession"
+                      ],
+                      "Resource": [
+                        {
+                          "Ref": "AgentcoreRuntimeArn"
+                        },
+                        {
+                          "Fn::Sub": "${AgentcoreRuntimeArn}/runtime-endpoint/*"
+                        }
+                      ]
+                    },
+                    {
+                      "Effect": "Allow",
+                      "Action": [
+                        "s3:GetObject"
+                      ],
+                      "Resource": {
+                        "Fn::Sub": "arn:${AWS::Partition}:s3:::${AgentcoreReportBucket}/strix/*"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "Ref": "AWS::NoValue"
+              }
+            ]
           }
         ]
       },
@@ -1185,6 +1263,18 @@
             "Essential": true,
             "Environment": [
               {
+                "Name": "AGENTCORE_RUNTIME_ARN",
+                "Value": {
+                  "Ref": "AgentcoreRuntimeArn"
+                }
+              },
+              {
+                "Name": "AGENTCORE_REPORT_BUCKET",
+                "Value": {
+                  "Ref": "AgentcoreReportBucket"
+                }
+              },
+              {
                 "Name": "AWS_REGION",
                 "Value": {
                   "Ref": "AWS::Region"
@@ -1338,6 +1428,18 @@
             },
             "Essential": true,
             "Environment": [
+              {
+                "Name": "AGENTCORE_RUNTIME_ARN",
+                "Value": {
+                  "Ref": "AgentcoreRuntimeArn"
+                }
+              },
+              {
+                "Name": "AGENTCORE_REPORT_BUCKET",
+                "Value": {
+                  "Ref": "AgentcoreReportBucket"
+                }
+              },
               {
                 "Name": "AWS_REGION",
                 "Value": {

@@ -1,3 +1,4 @@
+import {runAgentcore,stopAgentcore} from './agentcore.js';
 import {spawn} from 'node:child_process';
 import {mkdir,writeFile,readFile,readdir,stat,rm} from 'node:fs/promises';
 import {createWriteStream,createReadStream} from 'node:fs';
@@ -30,6 +31,7 @@ async function execute(message) {
   }
   // A redelivery after an interrupted worker is recorded, never silently repeated.
   if(job.status==='running') {
+    if(job.engine==='agentcore')await stopAgentcore(id);
     await put({...job,status:'failed',error:'执行器中断；请检查报告后重新提交',endedAt:nowSeconds()});
     await mutate(s=>transition(s,{type:'finish',id},nowSeconds()));
     await sqs.send(new DeleteMessageCommand({QueueUrl,ReceiptHandle:message.ReceiptHandle}));return;
@@ -62,7 +64,7 @@ async function execute(message) {
       if(clone.code!==0)throw new Error('仓库克隆失败');
     }
     await writeFile(`${work}/instructions.txt`,`Only test the authorized target ${job.target}. Do not test third-party services, cloud metadata, or unrelated infrastructure. Findings require evidence. ${job.instructions}`);
-    const result=await run('strix',['-n','-t',target,'--scan-mode',job.mode,'--scope-mode','full','--max-turns','150','--instruction-file',`${work}/instructions.txt`],work,env,log,3600000,controller.signal);
+    const result=job.engine==='agentcore'?await runAgentcore(job,work,log,controller.signal):await run('strix',['-n','-t',target,'--scan-mode',job.mode,'--scope-mode','full','--max-turns','150','--instruction-file',`${work}/instructions.txt`],work,env,log,3600000,controller.signal);
     if(leaseLost)throw new Error('任务租约丢失，扫描已停止');
     const findings=[];
     for(const name of await readdir(`${work}/strix_runs`).catch(()=>[])) {

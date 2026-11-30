@@ -1,0 +1,13 @@
+**
+!strix-src
+!strix-src/pyproject.toml
+!strix-src/uv.lock
+!strix-src/README.md
+!strix-src/strix
+!strix-src/strix/**
+!strix-src/scripts
+!strix-src/scripts/tui_sidecar_hook.py
+!strix-agentcore-microvm
+!strix-agentcore-microvm/*.py
+!strix-agentcore-microvm/entrypoint.sh
+**/__pycache__

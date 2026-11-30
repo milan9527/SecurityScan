@@ -1,0 +1,14 @@
+[Unit]
+Description=Stop GPU EC2 after 10 minutes without model activity
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/sbin/glm53-idle-stop.py
+Restart=always
+RestartSec=10
+StandardOutput=journal+console
+
+[Install]
+WantedBy=multi-user.target
