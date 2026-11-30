@@ -2,6 +2,18 @@
 
 GLM-5.3 与 Strix 的安全测试、漏洞核验和推理性能记录，包含自建模型部署与大型仓库审计。
 
+## AgentCore Runtime 摘要（2026-11-30）
+
+**Strix 已部署到孟买 `ap-south-1` 的 Amazon Bedrock AgentCore Runtime。** 前端提供独立的 AgentCore Runtime 入口，支持 GitHub 仓库、Web 和 API 授权扫描，以及 quick / standard / deep 三种模式。Runtime 与 ECS 入口共用管理员授权列表；保存授权目标时保留输入大小写，匹配时忽略仓库名和主机名的大小写。
+
+执行链路为：**控制台 → API / Worker → AgentCore Runtime 会话 microVM → 私网 GPU EC2 上的 GLM-5.3**，扫描报告持久化到 S3。每个 Runtime 会话使用独立 microVM，Strix 控制器、UnixLocal 工具执行和 Caido 在其中运行，不依赖 Docker daemon。隔离边界是会话 microVM；控制器与工具共享该环境，依赖 raw socket、NET_ADMIN 或嵌套 Docker 的流程不在此适配支持范围内。
+
+GPU 复用现有 EC2 模型服务，需单独启动并等待模型加载。已恢复 **10 分钟无活动自动停止 GPU**：控制台按任务及用户活动管理空闲状态，GPU 主机另按模型请求与队列指标判断连续 600 秒空闲；健康检查不算模型请求活动，模型加载或指标不可用时不累计主机空闲时间。
+
+已通过控制台完成本仓库的端到端 Runtime 扫描，耗时 **208 秒**，生成 **22,600 字节**报告；该次简短静态验证为 0 项发现，不代表仓库不存在漏洞。另一次合成测试成功识别 SQL 注入并将报告写入 S3。Runtime 13 项测试、控制台 15 项测试及前端构建通过。
+
+详见 [Runtime 架构、部署与调用指南](strix-agentcore-microvm/README.md)、[部署验证记录](strix-agentcore-microvm/deployment.json)和[控制台部署记录](apps/security-console/DEPLOYMENT.md)。下文的 ECS 架构图与性能数据保留其原始测试口径。
+
 ## 开篇结论：自建 GLM-5.3 + Strix 可完成安全扫描任务
 
 **在自有 GPU 上部署 GLM-5.3，结合 Strix 开源安全测试 Agent 框架，可以实现代码扫描、漏洞分析和授权渗透测试等安全任务。** Strix 负责 Agent 编排、任务拆分、工具调用与结果汇总，GLM-5.3 提供推理能力，具体检查由工具沙箱执行。已有完整仓库及专项扫描完成记录，表明这套部署能够满足本项目已测试的安全扫描场景。
@@ -96,7 +108,7 @@ TTFT 从代理发出请求计时至首个非空思考、正文或工具调用增
 
 ![Strix 扫描执行流程](reports/glm53-superagent/assets/strix-workflow.svg)
 
-Strix 是由大模型驱动的安全测试 Agent。它根据目标规划检查步骤，调用工具收集证据，将执行结果交给模型分析，再决定下一步测试，最后生成报告。本项目由 ECS Worker 启动 Strix；GLM-5.3 通过 GPU 实例上的 SGLang 服务提供推理。
+Strix 是由大模型驱动的安全测试 Agent。它根据目标规划检查步骤，调用工具收集证据，将执行结果交给模型分析，再决定下一步测试，最后生成报告。上图描述 ECS Worker 启动 Strix 的执行方式；新增 AgentCore 入口在 Runtime 会话 microVM 内启动 Strix。两种方式均由 GPU 实例上的 SGLang 服务提供 GLM-5.3 推理。
 
 | 组件 | 在本项目中的职责 |
 | --- | --- |
@@ -105,7 +117,7 @@ Strix 是由大模型驱动的安全测试 Agent。它根据目标规划检查�
 | GLM-5.3 / GPU EC2 | 分析上下文并生成下一步工具调用或结论；模型服务与工具执行分开 |
 | API / DynamoDB / S3 | 校验用户与目标、保存任务和历史状态、提供报告下载 |
 
-**工具沙箱是 Docker 容器。** Worker 通过宿主机 Docker daemon 创建沙箱，Worker 容器和沙箱是同一 EC2 主机上的独立容器；它不是独立虚拟机，也不运行在 GPU 实例内。容器提供工具依赖和进程、文件系统隔离，但共享宿主机内核。本演示环境适合受信任管理员使用；目标授权列表不是完整的网络出口隔离。
+**ECS 执行方式的工具沙箱是 Docker 容器。** Worker 通过宿主机 Docker daemon 创建沙箱，Worker 容器和沙箱是同一 EC2 主机上的独立容器；它不是独立虚拟机，也不运行在 GPU 实例内。容器提供工具依赖和进程、文件系统隔离，但共享宿主机内核。AgentCore 执行方式的工具位于会话 microVM 内，见开头摘要。本演示环境适合受信任管理员使用；目标授权列表不是完整的网络出口隔离。
 
 支持的任务入口包括 GitHub 仓库、Web 和 API：仓库扫描分析源码中的认证、权限、输入处理和依赖使用；Web/API 测试根据目标和可用上下文执行 HTTP 交互与漏洞验证。具体覆盖范围取决于目标可达性、工具、凭据和执行预算，不能保证每次扫描覆盖全部漏洞类型。目前没有私有仓库凭证或专用 API 凭证输入表单。
 
