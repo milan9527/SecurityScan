@@ -1,22 +1,48 @@
 # SecurityScan
 
-GLM-5.3 与 Strix 的安全测试、漏洞核验和推理性能记录，包含自建模型部署与大型仓库审计。
+GLM-5.3 与 Strix 的安全测试、漏洞核验和推理性能记录，支持 GPU 自部署 GLM-5.3 和 Amazon Bedrock GLM-5.3 两种推理方式，包含模型部署与大型仓库审计。
 
-## AgentCore Runtime 摘要（2026-11-30）
+## AgentCore Runtime 摘要（2026-12-02）
 
 **Strix 已部署到孟买 `ap-south-1` 的 Amazon Bedrock AgentCore Runtime。** 前端提供独立的 AgentCore Runtime 入口，支持 GitHub 仓库、Web 和 API 授权扫描，以及 quick / standard / deep 三种模式。Runtime 与 ECS 入口共用管理员授权列表；保存授权目标时保留输入大小写，匹配时忽略仓库名和主机名的大小写。
 
-执行链路为：**控制台 → API / Worker → AgentCore Runtime 会话 microVM → 私网 GPU EC2 上的 GLM-5.3**，扫描报告持久化到 S3。每个 Runtime 会话使用独立 microVM，Strix 控制器、UnixLocal 工具执行和 Caido 在其中运行，不依赖 Docker daemon。隔离边界是会话 microVM；控制器与工具共享该环境，依赖 raw socket、NET_ADMIN 或嵌套 Docker 的流程不在此适配支持范围内。
+执行链路为：**控制台 → API / Worker → AgentCore Runtime 会话 microVM → GPU GLM-5.3 或 Bedrock GLM-5.3（孟买端点）**，扫描报告持久化到 S3。每个 Runtime 会话使用独立 microVM，Strix 控制器、UnixLocal 工具执行和 Caido 在其中运行，不依赖 Docker daemon。隔离边界是会话 microVM；控制器与工具共享该环境，依赖 raw socket、NET_ADMIN 或嵌套 Docker 的流程不在此适配支持范围内。
+
+控制台两个扫描入口均提供模型选项：GPU GLM-5.3 和 `Amazon Bedrock · GLM 5.3`。Bedrock 使用 `ap-south-1` 端点、`global.zai.glm-5.3` 推理配置及 Flex 服务层，无需启动 GPU，也不会为 GPU 保活。**该配置为全球跨区域推理，不保证推理数据仅留在孟买。** 两种方式的使用方法和验证范围见下文。
 
 GPU 复用现有 EC2 模型服务，需单独启动并等待模型加载。已恢复 **10 分钟无活动自动停止 GPU**：控制台按任务及用户活动管理空闲状态，GPU 主机另按模型请求与队列指标判断连续 600 秒空闲；健康检查不算模型请求活动，模型加载或指标不可用时不累计主机空闲时间。
 
-已通过控制台完成本仓库的端到端 Runtime 扫描，耗时 **208 秒**，生成 **22,600 字节**报告；该次简短静态验证为 0 项发现，不代表仓库不存在漏洞。另一次合成测试成功识别 SQL 注入并将报告写入 S3。Runtime 13 项测试、控制台 15 项测试及前端构建通过。
+2026-11-30 的 GPU 历史验证：已通过控制台完成本仓库的端到端 Runtime 扫描，耗时 **208 秒**，生成 **22,600 字节**报告；该次简短静态验证为 0 项发现，不代表仓库不存在漏洞。另一次合成测试成功识别 SQL 注入并将报告写入 S3。Runtime 13 项测试、控制台 15 项测试及前端构建通过。
 
 详见 [Runtime 架构、部署与调用指南](strix-agentcore-microvm/README.md)、[部署验证记录](strix-agentcore-microvm/deployment.json)和[控制台部署记录](apps/security-console/DEPLOYMENT.md)。下文的 ECS 架构图与性能数据保留其原始测试口径。
 
-## 开篇结论：自建 GLM-5.3 + Strix 可完成安全扫描任务
+## Strix + GLM-5.3：GPU 和 Bedrock 均可使用
 
-**在自有 GPU 上部署 GLM-5.3，结合 Strix 开源安全测试 Agent 框架，可以实现代码扫描、漏洞分析和授权渗透测试等安全任务。** Strix 负责 Agent 编排、任务拆分、工具调用与结果汇总，GLM-5.3 提供推理能力，具体检查由工具沙箱执行。已有完整仓库及专项扫描完成记录，表明这套部署能够满足本项目已测试的安全扫描场景。
+**Strix 支持调用 GPU 自部署 GLM-5.3，也支持调用 Amazon Bedrock GLM-5.3，可用于 GitHub 代码扫描、漏洞分析和授权 Web/API 渗透测试。** Strix 负责 Agent 编排、任务拆分、工具调用与结果汇总，GLM-5.3 提供推理能力，具体检查由工具沙箱执行。已有完整仓库及专项扫描完成记录，表明这套部署能够满足本项目已测试的安全扫描场景。
+
+### 模型选择与使用
+
+扫描工作台（ECS）和 AgentCore Runtime 是两种执行引擎；GPU 与 Bedrock 是两种模型提供方，可分别组合使用。
+
+| 项目 | GPU GLM-5.3 | Amazon Bedrock · GLM 5.3 |
+| --- | --- | --- |
+| 推理服务 | EC2 GPU 上自部署 SGLang | Bedrock Converse API，`global.zai.glm-5.3`，Flex 服务层 |
+| 启动条件 | 启动 GPU，并等待模型加载、服务就绪 | 配置 IAM 调用权限和可用模型配额，无需启动 GPU |
+| 执行引擎 | ECS、AgentCore Runtime | ECS、AgentCore Runtime |
+| 扫描目标 | 已授权 GitHub 仓库、Web、API | 已授权 GitHub 仓库、Web、API |
+| GPU 空闲管理 | 10 分钟无活动自动停止 | 不启动 GPU，也不延长 GPU 空闲计时 |
+
+在控制台进入扫描工作台或 AgentCore Runtime，选择模型提供方、已授权目标及扫描模式，确认授权后提交。GPU 模式需先等待模型就绪；Bedrock 模式在 GPU 停止时也可提交。模型选择随任务保存；旧任务和未指定提供方的调用默认使用 GPU。
+
+Bedrock 当前使用 `ap-south-1` API 端点和全球跨区域推理配置；API 端点区域不等于实际推理处理区域。两种模型方式共用目标授权校验和扫描结果展示，模型提供方不会改变工具执行所在的 ECS 沙箱或 Runtime microVM。
+
+### 已验证范围
+
+2026-12-02，Bedrock GLM-5.3 已完成 ECS 和 AgentCore Runtime 各自的 GitHub、Web、API 三类端到端 quick 扫描，共 6 次成功。代码目标为已授权的 `milan9527/agentcore-superagent-update`；Web/API 使用自有临时 HTTPS + SQLite 靶场，成功识别预置 SQL 注入。控制台 33 项测试、Runtime 16 项测试及前端构建通过。
+
+GPU 方式已有下文的 B200/H200 实际扫描记录及上文的 Runtime 验证记录。本次 Bedrock 验证未重新启动 GPU 扫描；历史 GPU 性能数据不能作为 Bedrock 性能指标。quick 扫描成功说明调用、工具执行和结果收集链路可用，不代表完整漏洞覆盖；扫描器发现仍需独立复核。
+
+### GPU 历史性能
 
 **B200 和 H200 部署均已完成独立流式测试与实际 Strix 扫描。** 以下分别列出两种机型的独立模型请求性能：均为 GLM-5.3、单机 8 卡、TP=8、启用 MTP；完整扫描结果列于后文。
 
@@ -27,7 +53,7 @@ GPU 复用现有 EC2 模型服务，需单独启动并等待模型加载。已�
 | 8×H200 / `p5en.48xlarge` | 1 | 12/12 | 0.140 / 0.427 | 13.740 / 20.093 | 203.93 |
 | 8×H200 / `p5en.48xlarge` | 2 | 12/12 | 0.184 / 0.692 | 15.407 / 18.931 | 341.99 |
 
-**Agent 编排与模型安全限制：** 本方案由 Strix 自身编排 Agent，直接调用自建 GLM-5.3 服务，未接入 Amazon Bedrock Guardrails。已完成的扫描表明模型能够配合执行这些测试流程；现有记录未单独统计模型拒答，因此不能据此断言“不触发大模型自身安全护栏”。Strix 的编排机制本身不等于关闭模型内置安全对齐。
+**Agent 编排与模型安全限制：** 本方案由 Strix 自身编排 Agent，按任务选择自建 GPU GLM-5.3 或 Bedrock GLM-5.3；当前集成未接入 Amazon Bedrock Guardrails。已完成的扫描表明模型能够配合执行这些测试流程；现有记录未单独统计模型拒答，因此不能据此断言“不触发大模型自身安全护栏”。Strix 的编排机制本身不等于关闭模型内置安全对齐。
 
 测量口径：**TTFT** 从发出请求到首个非空 reasoning/content/tool 增量，未必是首段可见正文；**请求 E2E** 从发出请求到完整响应流结束，包含通信开销；**聚合输出吞吐** 为该批次完成的输出 tokens（含思考）总数除以批次墙钟时间，包含整机 8 卡贡献，不是每卡吞吐，也不是完整扫描吞吐。
 
@@ -98,7 +124,7 @@ TTFT 从代理发出请求计时至首个非空思考、正文或工具调用增
 
 ![SecurityScan AWS 风格应用架构](reports/glm53-superagent/assets/console-architecture.svg)
 
-前端由私有 S3 + CloudFront OAC 提供；用户先以用户名、密码登录。`/api/*` 通过 CloudFront VPC Origin 转发至内部 ALB 和 ECS Fargate API，任务进入 SQS FIFO，由 ECS EC2 Worker 运行 Strix 与 Docker 工具沙箱。Worker 通过私网调用 Spot GPU 上的 GLM-5.3，扫描产物写入私有 S3；DynamoDB 保存账户、会话、任务、授权目标及 GPU 租约。
+前端由私有 S3 + CloudFront OAC 提供；用户先以用户名、密码登录。`/api/*` 通过 CloudFront VPC Origin 转发至内部 ALB 和 ECS Fargate API，任务进入 SQS FIFO，由 ECS EC2 Worker 运行 Strix 与 Docker 工具沙箱。Worker 按任务选择私网 Spot GPU GLM-5.3 或孟买 Bedrock GLM-5.3，扫描产物写入私有 S3；DynamoDB 保存账户、会话、任务、授权目标及 GPU 租约。
 
 演示接管 GPU 后，EventBridge 每分钟触发 Lambda 检查空闲状态。没有活动扫描时，最后一次用户操作满 600 秒后执行 `StopInstances`，通常在第 10–11 分钟停止；后台状态轮询不会延长租约。活动扫描保活，显式结束演示或最后任务结束后的空闲倒计时为 10 分钟。停止保留实例和 EBS。模型加载需要单独等待，历史一次冷启动约 25 分钟，Spot 启动受容量影响。此图依据 2026-11-21 部署配置和记录绘制，不表示实时运行状态；历史测试结果与当前应用验证记录分别记录。
 
@@ -108,13 +134,13 @@ TTFT 从代理发出请求计时至首个非空思考、正文或工具调用增
 
 ![Strix 扫描执行流程](reports/glm53-superagent/assets/strix-workflow.svg)
 
-Strix 是由大模型驱动的安全测试 Agent。它根据目标规划检查步骤，调用工具收集证据，将执行结果交给模型分析，再决定下一步测试，最后生成报告。上图描述 ECS Worker 启动 Strix 的执行方式；新增 AgentCore 入口在 Runtime 会话 microVM 内启动 Strix。两种方式均由 GPU 实例上的 SGLang 服务提供 GLM-5.3 推理。
+Strix 是由大模型驱动的安全测试 Agent。它根据目标规划检查步骤，调用工具收集证据，将执行结果交给模型分析，再决定下一步测试，最后生成报告。上图描述 ECS Worker 启动 Strix 的执行方式；新增 AgentCore 入口在 Runtime 会话 microVM 内启动 Strix。两种执行方式均支持选择 GPU SGLang 或 Bedrock GLM-5.3 推理。
 
 | 组件 | 在本项目中的职责 |
 | --- | --- |
 | Strix / ECS Worker | 消费队列任务、组织 Agent 执行、调用模型与工具、收集报告 |
 | Docker 工具沙箱 | 执行源码读取、命令、脚本和网络测试；工具的实际执行环境 |
-| GLM-5.3 / GPU EC2 | 分析上下文并生成下一步工具调用或结论；模型服务与工具执行分开 |
+| GLM-5.3 / GPU EC2 或 Bedrock | 分析上下文并生成下一步工具调用或结论；模型服务与工具执行分开 |
 | API / DynamoDB / S3 | 校验用户与目标、保存任务和历史状态、提供报告下载 |
 
 **ECS 执行方式的工具沙箱是 Docker 容器。** Worker 通过宿主机 Docker daemon 创建沙箱，Worker 容器和沙箱是同一 EC2 主机上的独立容器；它不是独立虚拟机，也不运行在 GPU 实例内。容器提供工具依赖和进程、文件系统隔离，但共享宿主机内核。AgentCore 执行方式的工具位于会话 microVM 内，见开头摘要。本演示环境适合受信任管理员使用；目标授权列表不是完整的网络出口隔离。
