@@ -8,6 +8,9 @@ COPY --from=uv /uv /usr/local/bin/uv
 RUN apt-get update && apt-get install -y --no-install-recommends git docker.io ca-certificates tar && rm -rf /var/lib/apt/lists/*
 WORKDIR /opt/strix
 COPY strix-src/ ./
+COPY strix_bedrock_params.patch strix_context_budget.patch /tmp/strix-patches/
+COPY scripts/apply-strix-patches.sh /tmp/strix-patches/scripts/
+RUN bash /tmp/strix-patches/scripts/apply-strix-patches.sh /opt/strix
 RUN uv sync --frozen --no-dev
 ENV PATH="/opt/strix/.venv/bin:$PATH"
 WORKDIR /app

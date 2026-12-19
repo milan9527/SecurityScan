@@ -890,6 +890,35 @@
             }
           },
           {
+            "PolicyName": "bedrock-models",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "bedrock:InvokeModel",
+                    "bedrock:InvokeModelWithResponseStream"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:bedrock:ap-south-1:${AWS::AccountId}:inference-profile/global.zai.glm-5.3"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:bedrock:ap-south-1:${AWS::AccountId}:inference-profile/global.amazon.ergo-1.0"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:bedrock:*::foundation-model/zai.glm-5.3"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:bedrock:*::foundation-model/amazon.ergo-1.0"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
             "Fn::If": [
               "AgentcoreConfigured",
               {

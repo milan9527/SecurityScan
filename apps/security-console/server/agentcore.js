@@ -3,6 +3,8 @@ import {S3Client,GetObjectCommand} from '@aws-sdk/client-s3';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {dirname,resolve,sep} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
+import {SCAN_TIMEOUT_SECONDS,AGENTCORE_TIMEOUT_MS} from './scanLimits.js';
+import {scanProvider} from './models.js';
 const runtime=new BedrockAgentCoreClient({}),s3=new S3Client({});
 export function artifactLocation(uri,bucket,id,work) {
   const prefix=`s3://${bucket}/strix/${id}/`;
@@ -16,13 +18,13 @@ export async function stopAgentcore(id) {
   await runtime.send(new StopRuntimeSessionCommand({agentRuntimeArn:process.env.AGENTCORE_RUNTIME_ARN,runtimeSessionId:id}));
 }
 export async function runAgentcore(job,work,log,signal) {
-  const combined=AbortSignal.any([signal,AbortSignal.timeout(3600000)]);
+  const combined=AbortSignal.any([signal,AbortSignal.timeout(AGENTCORE_TIMEOUT_MS)]);
   const invoke=async payload=>{
     const response=await runtime.send(new InvokeAgentRuntimeCommand({agentRuntimeArn:process.env.AGENTCORE_RUNTIME_ARN,runtimeSessionId:job.id,contentType:'application/json',payload:Buffer.from(JSON.stringify(payload))}),{abortSignal:combined});
     return JSON.parse(await response.response.transformToString());
   };
   try {
-    let state=await invoke({action:'start',request_id:job.id,targets:[job.target],scan_mode:job.mode,timeout_seconds:3500,instruction:`Only test the authorized target ${job.target}. Do not test third-party services, cloud metadata, or unrelated infrastructure. Findings require evidence. ${job.instructions||''}`});
+    let state=await invoke({action:'start',request_id:job.id,targets:[job.target],provider:scanProvider(job),model_provider:scanProvider(job),scan_mode:job.mode,timeout_seconds:SCAN_TIMEOUT_SECONDS,instruction:`Only test the authorized target ${job.target}. Do not test third-party services, cloud metadata, or unrelated infrastructure. Findings require evidence. ${job.instructions||''}`});
     log.write('AgentCore Runtime: ap-south-1, isolated microVM\n');
     while(['running','exporting','cancelling'].includes(state.status)) {
       await delay(10000,undefined,{signal:combined});state=await invoke({action:'status'});

@@ -1,6 +1,6 @@
 # 本地部署与运行
 
-本指南使用 Strix CLI 连接自建 GLM-5.3，支持本地源码、GitHub 仓库、Web 和 API 目标。Strix 在控制主机上运行，通过 Docker 沙箱执行工具；SGLang 可以部署在同一台 GPU 主机，也可以通过隧道连接远程 GPU。
+本指南使用 Strix CLI 连接自建 GLM-5.3 或 Bedrock Ergo，支持本地源码、GitHub 仓库、Web 和 API 目标。Strix 在控制主机上运行，通过 Docker 沙箱执行工具；SGLang 可以部署在同一台 GPU 主机，也可以通过隧道连接远程 GPU。
 
 ## 1. 安装 Strix
 
@@ -58,6 +58,19 @@ ssh -N -L 18000:127.0.0.1:8000 ec2-user@GPU_HOST
 保持隧道运行。已有 EC2 部署的 SSM、NVMe 缓存及启动故障说明见 [GPU 部署记录](../deploy/glm53-ec2/README.md)。不要把 EC2 的 `user-data.sh` 当成本地安装脚本执行：它包含磁盘初始化和关机逻辑。
 
 ## 3. 配置模型连接
+
+### Bedrock Ergo（无需 GPU）
+
+完成第 1 节后即可使用，跳过 GPU 安装。使用具备模型调用权限的 AWS 身份，在仓库根目录运行：
+
+```bash
+source scripts/bedrock-ergo-env.sh
+strix-src/.venv/bin/python scripts/check-bedrock-ergo.py --tier flex
+```
+
+配置为 `bedrock/converse/global.amazon.ergo-1.0`、`ap-south-1`、Flex，输出预算 8192；身份认证使用 AWS 凭据链。脚本清除自建模型的地址、API key、上下文与零成本覆盖值，避免沿用 GLM 参数。模型调用检查会产生 Bedrock 费用，并验证文本响应及 Strix 工具回合。之后可使用第 4 节的扫描命令；`bash run-strix-ergo.sh` 是现有合成靶场的独立入口。原有 `run-strix-glm.sh` 和 `run-strix-agentcoreshell.sh` 继续调用 Bedrock GLM-5.3。
+
+### GPU GLM-5.3
 
 回到控制主机的 `SecurityScan` 目录，在运行 Strix 的终端设置：
 

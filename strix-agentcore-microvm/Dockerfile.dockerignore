@@ -7,6 +7,12 @@
 !strix-src/strix/**
 !strix-src/scripts
 !strix-src/scripts/tui_sidecar_hook.py
+!strix-src/tests
+!strix-src/tests/test_context_budget.py
+!strix_bedrock_params.patch
+!strix_context_budget.patch
+!scripts
+!scripts/apply-strix-patches.sh
 !strix-agentcore-microvm
 !strix-agentcore-microvm/*.py
 !strix-agentcore-microvm/entrypoint.sh

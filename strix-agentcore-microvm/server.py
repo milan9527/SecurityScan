@@ -8,6 +8,7 @@ import threading
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
+from models import model_environment
 
 ROOT = Path(os.environ.get('STRIX_JOB_ROOT', '/workspace/job'))
 ACTIVE = {'running', 'exporting'}
@@ -54,14 +55,18 @@ class ScanJob:
             instruction = data.get('instruction', '')
             if not isinstance(instruction, str) or len(instruction) > 16000:
                 raise ValueError('Invalid instruction')
+            if 'provider' in data and 'model_provider' in data and data['provider'] != data['model_provider']:
+                raise ValueError('Conflicting model provider parameters')
+            provider = data.get('model_provider', data.get('provider', 'gpu'))
+            env = model_environment(provider, os.environ)
             ROOT.mkdir(parents=True, exist_ok=True)
             command = [sys.executable, str(Path(__file__).with_name('scan.py')), '-n', '--scan-mode', mode]
             for target in targets:
                 command.extend(['--target', target])
             command.extend(['--instruction', 'Tools execute inside an AgentCore microVM. Use unprivileged TCP scans (nmap -sT); Docker and raw sockets are unavailable. ' + instruction])
             with (ROOT / 'scan.log').open('wb') as log:
-                self.process = subprocess.Popen(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
-            self.state = {'status': 'running', 'request_id': request_id}
+                self.process = subprocess.Popen(command, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+            self.state = {'status': 'running', 'request_id': request_id, 'model_provider': provider, 'provider': provider}
             threading.Thread(target=self.watch, args=(timeout,), daemon=True).start()
             return dict(self.state)
 

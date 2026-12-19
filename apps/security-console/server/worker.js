@@ -6,7 +6,9 @@ import {SQSClient,ReceiveMessageCommand,DeleteMessageCommand,ChangeMessageVisibi
 import {S3Client,PutObjectCommand} from '@aws-sdk/client-s3';
 import {get,put,mutate} from './store.js';
 import {instance} from './gpu.js';
-import {nowSeconds,transition} from './domain.js';
+import {nowSeconds,transition,renewJob} from './domain.js';
+import {modelEnvironment,scanProvider} from './models.js';
+import {SCAN_TIMEOUT_SECONDS,SCAN_TIMEOUT_MESSAGE} from './scanLimits.js';
 const sqs=new SQSClient({}),s3=new S3Client({});
 const QueueUrl=process.env.QUEUE_URL;
 const root=process.env.WORK_ROOT||'/opt/strix-work';
@@ -37,6 +39,9 @@ async function execute(message) {
     await sqs.send(new DeleteMessageCommand({QueueUrl,ReceiptHandle:message.ReceiptHandle}));return;
   }
   const work=`${root}/${id}`;await mkdir(work,{recursive:true});
+  const provider=scanProvider(job);
+  // Jobs queued by the previous API have no Bedrock lease.
+  const legacyBedrock=job.modelProvider===undefined && provider==='bedrock';
   const log=createWriteStream(`${work}/worker.log`);
   let leaseLost=false,beating=false;
   const controller=new AbortController();
@@ -44,27 +49,24 @@ async function execute(message) {
     if(beating)return;beating=true;
     try {
       await sqs.send(new ChangeMessageVisibilityCommand({QueueUrl,ReceiptHandle:message.ReceiptHandle,VisibilityTimeout:120}));
-      await mutate(s=>{
-        if(!s.jobs[id] || s.jobs[id]<=nowSeconds() || s.phase!=='active')throw new Error('Lease lost');
-        return {...s,jobs:{...s.jobs,[id]:nowSeconds()+7200}};
-      });
+      if(!legacyBedrock)await mutate(s=>renewJob(s,id,provider,nowSeconds()));
     }catch(e){leaseLost=true;controller.abort();console.error('Worker heartbeat failed',e.name);}
     finally{beating=false;}
   },30000);
   try {
     const gpu=await get('GPU');
-    if(!gpu?.jobs?.[id] || gpu.jobs[id]<=nowSeconds() || gpu.phase!=='active') throw new Error('扫描租约已过期，请重新启动演示');
+    if(!legacyBedrock)renewJob(gpu || {},id,provider,nowSeconds());
     job={...job,status:'running',startedAt:nowSeconds()};await put(job);
-    const i=await instance();
-    const env={...process.env,STRIX_RUN_ID:id,STRIX_RUN_TYPE:'console',STRIX_LLM:'openai/glm-5.3',STRIX_API_TYPE:'chat_completions',LLM_API_BASE:`http://${i.PrivateIpAddress}:8000/v1`,LLM_API_KEY:'EMPTY',LLM_EXTRA_BODY:JSON.stringify({max_tokens:32768,chat_template_kwargs:{reasoning_effort:'low'}}),STRIX_CONTEXT_TOKENS:'262144',STRIX_OUTPUT_TOKENS:'32768',STRIX_PROMPT_CACHE:'false',LLM_DISABLE_STREAMING:'true',LLM_TIMEOUT:'600',LLM_PREFLIGHT_TIMEOUT:'180',STRIX_TELEMETRY:'false',STRIX_RUN_RECORD_TIMINGS:'true',STRIX_LLM_INPUT_COST_PER_MTOK:'0',STRIX_LLM_OUTPUT_COST_PER_MTOK:'0'};
+    const i=provider==='gpu'?await instance():null;
+    const env=modelEnvironment(provider,{...process.env,STRIX_RUN_ID:id,STRIX_RUN_TYPE:'console',LLM_TIMEOUT:'600',LLM_PREFLIGHT_TIMEOUT:'180',STRIX_TELEMETRY:'false',STRIX_RUN_RECORD_TIMINGS:'true'},i?.PrivateIpAddress);
     let target=job.target;
-    if(job.kind==='code') {
+    if(job.kind==='code'&&job.engine!=='agentcore') {
       target=`${work}/repository`;
       const clone=await run('git',['clone','--depth','1','--',job.target,target],work,{...env,GIT_TERMINAL_PROMPT:'0'},log,300000,controller.signal);
       if(clone.code!==0)throw new Error('仓库克隆失败');
     }
     await writeFile(`${work}/instructions.txt`,`Only test the authorized target ${job.target}. Do not test third-party services, cloud metadata, or unrelated infrastructure. Findings require evidence. ${job.instructions}`);
-    const result=job.engine==='agentcore'?await runAgentcore(job,work,log,controller.signal):await run('strix',['-n','-t',target,'--scan-mode',job.mode,'--scope-mode','full','--max-turns','150','--instruction-file',`${work}/instructions.txt`],work,env,log,3600000,controller.signal);
+    const result=job.engine==='agentcore'?await runAgentcore(job,work,log,controller.signal):await run('strix',['-n','-t',target,'--scan-mode',job.mode,'--scope-mode','full','--max-turns','150','--instruction-file',`${work}/instructions.txt`],work,env,log,SCAN_TIMEOUT_SECONDS*1000,controller.signal);
     if(leaseLost)throw new Error('任务租约丢失，扫描已停止');
     const findings=[];
     for(const name of await readdir(`${work}/strix_runs`).catch(()=>[])) {
@@ -73,7 +75,7 @@ async function execute(message) {
         if(Array.isArray(rows))for(const f of rows)findings.push({title:String(f.title||'发现').slice(0,300),severity:String(f.severity||'unknown'),id:String(f.id||'')});
       }catch{}
     }
-    job={...job,status:!result.timedOut&&[0,2].includes(result.code)?'completed':'failed',exitCode:result.code,findings:findings.slice(0,150),findingCount:findings.length,error:result.timedOut?'扫描达到 60 分钟时限':result.code!==0&&result.code!==2?'Strix 执行失败，请下载日志':undefined,leaseWarning:leaseLost};
+    job={...job,status:!result.timedOut&&[0,2].includes(result.code)?'completed':'failed',exitCode:result.code,findings:findings.slice(0,150),findingCount:findings.length,error:result.timedOut?SCAN_TIMEOUT_MESSAGE:result.code!==0&&result.code!==2?'Strix 执行失败，请下载日志':undefined,leaseWarning:leaseLost};
   }catch(e){job={...job,status:'failed',error:e.message};}
   finally {
     const cleanupLog=createWriteStream('/dev/null');

@@ -110,6 +110,13 @@ Resources:
               - Effect: Allow
                 Action: s3:PutObject
                 Resource: !Sub ${Reports.Arn}/strix/*
+              - Effect: Allow
+                Action: [bedrock:InvokeModel, bedrock:InvokeModelWithResponseStream]
+                Resource:
+                  - !Sub arn:${AWS::Partition}:bedrock:ap-south-1:${AWS::AccountId}:inference-profile/global.zai.glm-5.3
+                  - !Sub arn:${AWS::Partition}:bedrock:ap-south-1:${AWS::AccountId}:inference-profile/global.amazon.ergo-1.0
+                  - !Sub arn:${AWS::Partition}:bedrock:*::foundation-model/zai.glm-5.3
+                  - !Sub arn:${AWS::Partition}:bedrock:*::foundation-model/amazon.ergo-1.0
   Runtime:
     Type: AWS::BedrockAgentCore::Runtime
     Metadata:

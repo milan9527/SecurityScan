@@ -1,0 +1,2 @@
+{"tier": "standard", "model": "global.amazon.ergo-1.0", "region": "ap-south-1", "ok": false, "stage": "text", "error": "ThrottlingException", "message": "Too many tokens, please wait before trying again.", "seconds": 0.792}
+{"tier": "flex", "model": "global.amazon.ergo-1.0", "region": "ap-south-1", "text": "OK", "usage": {"inputTokens": 70, "outputTokens": 57, "totalTokens": 127, "cacheReadInputTokens": 0, "cacheWriteInputTokens": 0}, "ok": true, "stage": "tool_round_trip", "tools": ["get_test_value"], "final": "42", "seconds": 9.597}

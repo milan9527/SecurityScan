@@ -11,6 +11,7 @@ from backend import create_backend
 from agents.sandbox.manifest import Manifest
 from agents.sandbox.entries import LocalDir
 import server
+from models import model_environment
 
 
 class BackendTests(unittest.TestCase):
@@ -43,6 +44,39 @@ class BackendTests(unittest.TestCase):
 
 
 class JobTests(unittest.TestCase):
+    def test_ergo_environment_is_isolated_and_forwarded_to_child(self):
+        base = {'STRIX_LLM': 'openai/glm-5.3', 'LLM_API_BASE': 'http://gpu:8000/v1',
+                'LLM_API_KEY': 'EMPTY', 'STRIX_CONTEXT_TOKENS': '262144',
+                'AWS_REGION': 'us-east-1', 'AWS_CONTAINER_CREDENTIALS_RELATIVE_URI': '/credentials'}
+        with tempfile.TemporaryDirectory() as root, patch.object(server, 'ROOT', Path(root)), patch.object(server.subprocess, 'Popen') as spawn, patch.object(server.threading, 'Thread'), patch.dict(server.os.environ, base, clear=True):
+            state = server.ScanJob().dispatch({'request_id': str(uuid.uuid4()), 'targets': ['https://example.com'], 'model_provider': 'bedrock-ergo'})
+            env = spawn.call_args.kwargs['env']
+            self.assertEqual(state['model_provider'], 'bedrock-ergo')
+            self.assertEqual(env['STRIX_LLM'], 'bedrock/converse/global.amazon.ergo-1.0')
+            self.assertEqual(server.json.loads(env['LLM_EXTRA_BODY']), {'max_tokens': 8192, 'service_tier': 'flex'})
+            self.assertEqual(env['AWS_CONTAINER_CREDENTIALS_RELATIVE_URI'], '/credentials')
+            for key in ('LLM_API_BASE', 'LLM_API_KEY', 'STRIX_CONTEXT_TOKENS'):
+                self.assertNotIn(key, env)
+            self.assertEqual(server.os.environ['AWS_REGION'], 'us-east-1')
+            self.assertEqual(model_environment('gpu', base), base)
+            self.assertEqual(model_environment('bedrock', base)['STRIX_LLM'], 'bedrock/converse/global.zai.glm-5.3')
+
+    def test_unknown_model_is_rejected_before_launch(self):
+        with patch.object(server.subprocess, 'Popen') as spawn:
+            with self.assertRaises(ValueError):
+                server.ScanJob().dispatch({'request_id': str(uuid.uuid4()), 'targets': ['https://example.com'], 'model_provider': 'unknown'})
+            spawn.assert_not_called()
+
+    def test_deployed_provider_field_and_conflicting_aliases(self):
+        with tempfile.TemporaryDirectory() as root, patch.object(server, 'ROOT', Path(root)), patch.object(server.subprocess, 'Popen') as spawn, patch.object(server.threading, 'Thread'):
+            request = {'request_id': str(uuid.uuid4()), 'targets': ['https://example.com'], 'provider': 'bedrock'}
+            state = server.ScanJob().dispatch(request)
+            self.assertEqual(state['provider'], 'bedrock')
+            self.assertEqual(spawn.call_args.kwargs['env']['STRIX_LLM'], 'bedrock/converse/global.zai.glm-5.3')
+            with self.assertRaises(ValueError):
+                server.ScanJob().dispatch(dict(request, model_provider='bedrock-ergo'))
+            self.assertEqual(spawn.call_count, 1)
+
     def test_reject_local_target_before_launch(self):
         with self.assertRaises(ValueError):
             server.ScanJob().dispatch({'request_id': str(uuid.uuid4()), 'targets': ['/etc/passwd']})

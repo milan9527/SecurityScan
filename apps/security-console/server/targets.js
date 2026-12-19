@@ -31,4 +31,4 @@ export async function saveTargets(input,username){
  catch(e){if(e.name==='ConditionalCheckFailedException')throw Object.assign(new Error('配置已被其他管理员修改，请重新加载后再保存'),{status:409});throw e;}
  return item;
 }
-export function requireAdmin(req,res,next){if(!req.isAdmin)return res.status(403).json({error:'仅管理员可以修改授权目标'});next();}
+export function requireAdmin(req,res,next){if(!req.isAdmin)return res.status(403).json({error:'仅管理员可以修改常用目标'});next();}

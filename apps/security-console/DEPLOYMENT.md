@@ -4,6 +4,18 @@
 
 应用地址：**https://dddps7roghlvq.cloudfront.net/**
 
+## 2026-12-19：Ergo Flex 与自由输入目标已上线
+
+保留 GPU GLM 5.3 和 Bedrock GLM 5.3，新增 Bedrock Ergo 1.0（`global.amazon.ergo-1.0`，孟买 API 端点，Flex）。默认服务层实测限流，Flex 文本和 Strix 工具回合成功。Ergo 经 ECS、AgentCore Runtime 各完成一次只读 README 自检，分别耗时 28 秒和 74 秒，报告均可在线查看。
+
+已取消管理员目标白名单校验。登录用户可直接提交合法的 GitHub 仓库、Web 或 API HTTPS 地址；登录、地址格式校验与测试授权确认保留。原“授权目标”改为“常用目标”，仅提供输入建议，列表为空不影响扫描。历史配置及部署参数名称继续兼容。
+
+当前 API 任务修订版 **14**、Worker 修订版 **9**，ECS 均为 `COMPLETED`；Runtime **12** 为 `READY`，DEFAULT 端点指向版本 12；CloudFront 缓存失效完成。保持原有 120 分钟执行上限和完整报告在线查看。本次增量更新现有资源配置，未整体套用旧 CloudFormation 模板。
+
+23 项控制台测试、16 项 Runtime 测试及前端构建通过。目标校验覆盖两引擎的 GitHub/Web/API 六种组合，未列入建议的合法地址均通过；无效模式使这些校验请求不入队。另对未列入原列表的本站首页运行一次 Ergo 只读 GET 自检，28 秒完成，在线报告 HTTP 200。Chromium 验证登录、三个模型选项、未列出目标及空建议列表可提交、390px 手机布局无横向溢出，页面无脚本错误。空建议列表的浏览器检查只替换本地响应，未清空线上管理员配置。
+
+GPU 保持 `stopped`，扫描租约已释放。临时测试账号和会话在验证后清理。自检不代表完整漏洞覆盖。详细证据：[Ergo 部署记录](../../reports/bedrock-ergo/deployment.json)、[目标限制移除部署记录](../../reports/bedrock-ergo/targets-deployment.json)。以下保留原始部署与历史验证记录。
+
 ## 已部署资源
 
 | 组件 | 资源 |
@@ -47,20 +59,20 @@ API 和 Worker 镜像分别为 `632930644527.dkr.ecr.ap-south-1.amazonaws.com/st
 
 尚未完成登录后的真实扫描、报告下载及真实 GPU 停止/重启全流程验证。基础设施健康、模型可达和单元测试通过，不代表这些端到端流程已验证。
 
-默认代码目标为 `milan9527/AgentcoreShell` 和 `milan9527/agentcore-superagent-update`。前端允许手动输入目标，服务端仍校验授权范围。Web/API 测试界面与任务执行路径已实现，但 `AllowedHosts` 初始为空，需要配置授权 HTTPS 主机后使用。
+初始代码建议为 `milan9527/AgentcoreShell` 和 `milan9527/agentcore-superagent-update`。用户可直接输入 GitHub 仓库、Web 或 API 的 HTTPS 地址；服务端校验格式和测试授权确认，不要求目标属于管理员列表。`AllowedHosts` 为空也可提交 Web/API 扫描。
 
-## 在前端管理授权目标
+## 在前端管理常用目标
 
-管理员登录后进入侧栏 **授权目标**，分别填写 GitHub 仓库和 Web/API 主机，每行一个，也支持逗号分隔：
+管理员登录后进入侧栏 **常用目标**，分别填写 GitHub 仓库和 Web/API 主机，每行一个，也支持逗号分隔：
 
 - GitHub：`milan9527/AgentcoreShell`，使用 `owner/repository` 格式。
 - Web/API：`test.example.com` 或 `api.example.com:8443`，不带协议、路径或通配符；扫描时输入完整 HTTPS URL。
 
-点击 **保存授权目标** 后，新扫描立即使用保存的配置，不需要重新部署。主机按完整名称和端口匹配，子域名需要单独添加。每类最多 100 项；清空某类列表将禁止该类新扫描，不会取消已经提交的任务。
+点击 **保存常用目标** 后，输入建议立即更新，不需要重新部署。每类最多 100 项；清空列表仅移除建议，不限制新扫描，也不影响已提交任务。
 
 配置保存在 DynamoDB 的 `CONFIG#TARGETS` 中，首次保存前回退到部署环境变量；首次保存后以数据库配置为准。页面显示最后修改人及时间，多人同时编辑时拒绝覆盖过期版本，需重新加载。
 
-仅用户记录具有 `role: admin` 的账号能够修改配置；界面隐藏和后端权限校验同时生效。现有 `admin` 账号已设置此角色，普通账号只能使用已授权目标。
+仅用户记录具有 `role: admin` 的账号能够修改配置；界面隐藏和后端权限校验同时生效。现有 `admin` 账号已设置此角色，普通账号可使用建议或直接输入其他合法地址。
 
 2026-11-21 已部署授权目标管理：API 镜像 `strix-console-api:targets-admin`，ECS 任务修订版 3，前端 CloudFront 缓存失效完成。11 项本地测试及前端构建通过；线上 Chromium 验证管理员登录、保存现有授权列表、刷新后持久化、过期版本保存返回 409、未登录配置请求返回 401，页面无脚本错误。验证未提交扫描或操作 GPU。
 
@@ -72,7 +84,7 @@ GPU 冷启动包含模型加载，不能保证即时就绪；Spot 再次启动�
 
 ## AgentCore Runtime entry
 
-The AgentCore Runtime navigation runs authorized GitHub repository, Web and API scans in Mumbai using AGENTCORE_RUNTIME_ARN and AGENTCORE_REPORT_BUCKET. Worker permissions include runtime invocation/session cleanup and read access to the runtime report prefix. Both ECS and Runtime use the same repository/host authorization checks. GPU state `stopPaused: true` suspends the console idle stop; clear it to restore the 10-minute idle policy. The host glm53-idle-stop.service must also be resumed when restoring automatic shutdown.
+The AgentCore Runtime navigation runs authorized GitHub repository, Web and API scans in Mumbai using AGENTCORE_RUNTIME_ARN and AGENTCORE_REPORT_BUCKET. Worker permissions include runtime invocation/session cleanup and read access to the runtime report prefix. Both ECS and Runtime validate target URLs and require confirmation of testing authorization; saved targets are optional suggestions. GPU state `stopPaused: true` suspends the console idle stop; clear it to restore the 10-minute idle policy. The host glm53-idle-stop.service must also be resumed when restoring automatic shutdown.
 
 2026-11-30：前端已发布到 https://dddps7roghlvq.cloudfront.net ，CloudFront 缓存失效完成。API 与 Worker 镜像使用 `agentcore-20261130`，任务修订版分别为 4 和 2。14 项本地测试、前端构建和 Lambda 打包通过；线上登录、AgentCore 配置（ap-south-1）与 GPU 暂停停机状态检查通过。本次尚未通过前端提交完整扫描；Runtime 自身的完整扫描已单独验证。按用户要求，GPU 保持运行，控制器停机逻辑和主机 idle-stop 服务均已暂停。
 

@@ -1,6 +1,8 @@
 # Strix on AgentCore Runtime microVM
 
-独立的部署适配，不修改 `../strix-src`。Strix 控制器、扫描工具、Caido 在同一个 AgentCore Runtime 会话 microVM 中运行，通过 UnixLocal backend 执行工具，不需要 Docker daemon 或 Docker socket。
+独立的部署适配，构建时应用仓库现有的 Bedrock 参数与上下文补丁，保留上游固定版本。Strix 控制器、扫描工具、Caido 在同一个 AgentCore Runtime 会话 microVM 中运行，通过 UnixLocal backend 执行工具，不需要 Docker daemon 或 Docker socket。
+
+新增按任务选择模型：`model_provider` 为 `gpu`（兼容旧请求及部署的模型配置）、`bedrock`（GLM-5.3 Flex）或 `bedrock-ergo`（Ergo 1.0 Flex）。兼容旧版 `provider` 字段，两个字段同时提供时必须一致。两种 Bedrock 模型均使用 `ap-south-1` 端点和全球推理配置；模型设置仅传给扫描子进程，报告上传仍使用 Runtime 自身的区域。Ergo 无需 GPU；适配镜像及模型调用权限已部署，Runtime 版本 12 的只读工具与报告自检通过，见 [Ergo 部署验证](../reports/bedrock-ergo/README.md)。
 
 部署区域为孟买 `ap-south-1`，CloudFormation stack 为 `strix-agentcore-microvm`。Runtime 使用私网连接现有 GPU EC2 `i-0b33a1d2ee1a2065f` 上的 GLM-5.3，模型地址为 `http://172.31.46.222:8000/v1`。部署与验证状态见 [deployment.json](deployment.json)。
 
@@ -65,6 +67,8 @@ python strix-agentcore-microvm/invoke.py \
   --target https://YOUR_AUTHORIZED_TARGET
 ```
 
+使用 Ergo 时追加 `--model-provider bedrock-ergo`；Bedrock GLM 使用 `--model-provider bedrock`，省略时保留原有 GPU 路径。
+
 保存 stderr 输出的 session ID；后续查询必须使用同一 ID：
 
 ```bash
@@ -91,7 +95,7 @@ python strix-agentcore-microvm/invoke.py \
 }
 ```
 
-支持 quick / standard / deep，最多 10 个 HTTP(S) URL，包括 GitHub 仓库、Web 和 API 目标。控制台的 ECS 与 AgentCore 入口共用授权列表校验；GitHub 仓库名称保留输入大小写。仓库克隆后通过只读源目录授权导入 microVM 工具工作区。扫描超时上限 7 小时，Runtime 会话寿命 8 小时。扫描期间 `/ping` 返回 `HealthyBusy`。完成或取消后导出报告；不上传 `.state`、符号链接及适配器的 `scan.log`；Strix 报告目录中的 `strix.log` 随报告上传。会话回收后本地状态丢失，持久报告从 S3 读取。
+支持 quick / standard / deep，最多 10 个 HTTP(S) URL，包括 GitHub 仓库、Web 和 API 目标。控制台的 ECS 与 AgentCore 入口均校验地址格式并要求确认测试授权，不限制目标必须出现在管理员列表；GitHub 仓库名称保留输入大小写。仓库克隆后通过只读源目录授权导入 microVM 工具工作区。扫描超时上限 7 小时，Runtime 会话寿命 8 小时。扫描期间 `/ping` 返回 `HealthyBusy`。完成或取消后导出报告；不上传 `.state`、符号链接及适配器的 `scan.log`；Strix 报告目录中的 `strix.log` 随报告上传。会话回收后本地状态丢失，持久报告从 S3 读取。
 
 使用非特权工具模式，例如 `nmap -sT`。依赖 raw socket、NET_ADMIN、嵌套 Docker 的工具流程不属于此适配的支持范围。进程退出 0 或 2 记为 completed，仍需检查实际报告确认扫描覆盖和模型调用结果。
 

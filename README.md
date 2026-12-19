@@ -1,10 +1,20 @@
 # SecurityScan
 
-GLM-5.3 与 Strix 的安全测试、漏洞核验和推理性能记录，支持 GPU 自部署 GLM-5.3 和 Amazon Bedrock GLM-5.3 两种推理方式，包含模型部署与大型仓库审计。
+GLM-5.3 与 Strix 的安全测试、漏洞核验和推理性能记录，支持 GPU 自部署 GLM-5.3、Amazon Bedrock GLM-5.3 和 Amazon Bedrock Ergo，包含模型部署与大型仓库审计。
+
+## 新增 Bedrock Ergo（2026-12-19）
+
+保留 GPU GLM-5.3、Bedrock GLM-5.3 及原有 GLM 启动脚本，新增 `Amazon Bedrock · Ergo 1.0` 模型选项。ECS 和 AgentCore Runtime 均按任务选择模型；旧任务及未指定模型的 API 请求仍默认使用 GPU。
+
+Ergo 使用孟买 `ap-south-1` 端点、`global.amazon.ergo-1.0` 全球推理配置及 **Flex** 服务层，无需启动 GPU，不延长 GPU 空闲计时。全球推理配置不保证数据只在孟买处理。实际验证中，默认服务层返回限流；Flex 的文本响应和 Strix 工具调用、结果回传均成功，详见[验证记录](reports/bedrock-ergo/README.md)。已在线上 ECS 和 AgentCore Runtime 分别完成 Ergo 的只读 README 自检、工具调用及报告读取验证；这不是完整漏洞覆盖测试。
+
+本地运行现有合成测试目标：`bash run-strix-ergo.sh`。测试模型连通性：`strix-src/.venv/bin/python scripts/check-bedrock-ergo.py`，默认依次测试默认服务层和 Flex。安装与连接方式见[本地部署指南](docs/local-deployment.md)。控制台使用 `modelProvider: "bedrock-ergo"`，Runtime 直接调用使用 `model_provider: "bedrock-ergo"`。
+
+API、Worker、Runtime、前端及相应角色权限已部署到[线上控制台](https://dddps7roghlvq.cloudfront.net/)，保留现有 GLM 入口、120 分钟时限和完整报告在线查看。以下带日期的 GLM 验证与性能数据保留原始口径。
 
 ## AgentCore Runtime 摘要（2026-12-02）
 
-**Strix 已部署到孟买 `ap-south-1` 的 Amazon Bedrock AgentCore Runtime。** 前端提供独立的 AgentCore Runtime 入口，支持 GitHub 仓库、Web 和 API 授权扫描，以及 quick / standard / deep 三种模式。Runtime 与 ECS 入口共用管理员授权列表；保存授权目标时保留输入大小写，匹配时忽略仓库名和主机名的大小写。
+**Strix 已部署到孟买 `ap-south-1` 的 Amazon Bedrock AgentCore Runtime。** 前端提供独立的 AgentCore Runtime 入口，支持 GitHub 仓库、Web 和 API 授权扫描，以及 quick / standard / deep 三种模式。Runtime 与 ECS 入口均允许直接输入合法的目标 HTTPS 地址；管理员维护的常用目标仅提供输入建议，不限制扫描范围。
 
 执行链路为：**控制台 → API / Worker → AgentCore Runtime 会话 microVM → GPU GLM-5.3 或 Bedrock GLM-5.3（孟买端点）**，扫描报告持久化到 S3。每个 Runtime 会话使用独立 microVM，Strix 控制器、UnixLocal 工具执行和 Caido 在其中运行，不依赖 Docker daemon。隔离边界是会话 microVM；控制器与工具共享该环境，依赖 raw socket、NET_ADMIN 或嵌套 Docker 的流程不在此适配支持范围内。
 
@@ -34,7 +44,7 @@ GPU 复用现有 EC2 模型服务，需单独启动并等待模型加载。已�
 
 在控制台进入扫描工作台或 AgentCore Runtime，选择模型提供方、已授权目标及扫描模式，确认授权后提交。GPU 模式需先等待模型就绪；Bedrock 模式在 GPU 停止时也可提交。模型选择随任务保存；旧任务和未指定提供方的调用默认使用 GPU。
 
-Bedrock 当前使用 `ap-south-1` API 端点和全球跨区域推理配置；API 端点区域不等于实际推理处理区域。两种模型方式共用目标授权校验和扫描结果展示，模型提供方不会改变工具执行所在的 ECS 沙箱或 Runtime microVM。
+Bedrock 当前使用 `ap-south-1` API 端点和全球跨区域推理配置；API 端点区域不等于实际推理处理区域。各模型共用目标地址校验、测试授权确认和扫描结果展示，模型提供方不会改变工具执行所在的 ECS 沙箱或 Runtime microVM。
 
 ### 已验证范围
 
@@ -124,7 +134,7 @@ TTFT 从代理发出请求计时至首个非空思考、正文或工具调用增
 
 ![SecurityScan AWS 风格应用架构](reports/glm53-superagent/assets/console-architecture.svg)
 
-前端由私有 S3 + CloudFront OAC 提供；用户先以用户名、密码登录。`/api/*` 通过 CloudFront VPC Origin 转发至内部 ALB 和 ECS Fargate API，任务进入 SQS FIFO，由 ECS EC2 Worker 运行 Strix 与 Docker 工具沙箱。Worker 按任务选择私网 Spot GPU GLM-5.3 或孟买 Bedrock GLM-5.3，扫描产物写入私有 S3；DynamoDB 保存账户、会话、任务、授权目标及 GPU 租约。
+前端由私有 S3 + CloudFront OAC 提供；用户先以用户名、密码登录。`/api/*` 通过 CloudFront VPC Origin 转发至内部 ALB 和 ECS Fargate API，任务进入 SQS FIFO，由 ECS EC2 Worker 运行 Strix 与 Docker 工具沙箱。Worker 按任务选择私网 Spot GPU GLM-5.3 或孟买 Bedrock GLM-5.3，扫描产物写入私有 S3；DynamoDB 保存账户、会话、任务、常用目标及 GPU 租约。
 
 演示接管 GPU 后，EventBridge 每分钟触发 Lambda 检查空闲状态。没有活动扫描时，最后一次用户操作满 600 秒后执行 `StopInstances`，通常在第 10–11 分钟停止；后台状态轮询不会延长租约。活动扫描保活，显式结束演示或最后任务结束后的空闲倒计时为 10 分钟。停止保留实例和 EBS。模型加载需要单独等待，历史一次冷启动约 25 分钟，Spot 启动受容量影响。此图依据 2026-11-21 部署配置和记录绘制，不表示实时运行状态；历史测试结果与当前应用验证记录分别记录。
 
@@ -143,11 +153,11 @@ Strix 是由大模型驱动的安全测试 Agent。它根据目标规划检查�
 | GLM-5.3 / GPU EC2 或 Bedrock | 分析上下文并生成下一步工具调用或结论；模型服务与工具执行分开 |
 | API / DynamoDB / S3 | 校验用户与目标、保存任务和历史状态、提供报告下载 |
 
-**ECS 执行方式的工具沙箱是 Docker 容器。** Worker 通过宿主机 Docker daemon 创建沙箱，Worker 容器和沙箱是同一 EC2 主机上的独立容器；它不是独立虚拟机，也不运行在 GPU 实例内。容器提供工具依赖和进程、文件系统隔离，但共享宿主机内核。AgentCore 执行方式的工具位于会话 microVM 内，见开头摘要。本演示环境适合受信任管理员使用；目标授权列表不是完整的网络出口隔离。
+**ECS 执行方式的工具沙箱是 Docker 容器。** Worker 通过宿主机 Docker daemon 创建沙箱，Worker 容器和沙箱是同一 EC2 主机上的独立容器；它不是独立虚拟机，也不运行在 GPU 实例内。容器提供工具依赖和进程、文件系统隔离，但共享宿主机内核。AgentCore 执行方式的工具位于会话 microVM 内，见开头摘要。本演示环境适合受信任管理员使用；常用目标建议不提供网络出口隔离。
 
 支持的任务入口包括 GitHub 仓库、Web 和 API：仓库扫描分析源码中的认证、权限、输入处理和依赖使用；Web/API 测试根据目标和可用上下文执行 HTTP 交互与漏洞验证。具体覆盖范围取决于目标可达性、工具、凭据和执行预算，不能保证每次扫描覆盖全部漏洞类型。目前没有私有仓库凭证或专用 API 凭证输入表单。
 
-用户登录后提交授权目标，API 校验并入队；Worker 等待并调用模型，在沙箱中循环执行测试，结束后保存报告。关闭页面不会取消后台任务。管理员可在前端“授权目标”中管理仓库与 Web/API 主机列表，配置保存到 DynamoDB；其他用户无修改权限。
+用户登录后提交授权目标，API 校验并入队；Worker 等待并调用模型，在沙箱中循环执行测试，结束后保存报告。关闭页面不会取消后台任务。管理员可在前端“常用目标”中管理仓库与 Web/API 主机建议，配置保存到 DynamoDB；所有已登录用户都可直接提交其他合法地址，列表为空不影响扫描。
 
 报告中的发现需要独立复核。扫描总耗时包含模型、工具和编排开销；2026-11-21 的 B200 完整扫描使用非流式模型请求，未测得扫描内 TTFT；H200 实际扫描另以流式代理采集，不能混用两种口径。
 

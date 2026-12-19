@@ -21,12 +21,11 @@ test('expired sessions and stopping intent reject heartbeat/start',()=>{
  assert.throws(()=>transition(s,{type:'heartbeat',user:'a'},601));
  s.phase='stopping';assert.throws(()=>transition(s,{type:'begin',user:'a'},1));
 });
-test('scope validation rejects alternate hosts, credentials and unapproved repos',()=>{
+test('GitHub validation accepts any repository and rejects malformed addresses',()=>{
  const input={kind:'code',target:'https://github.com/milan9527/AgentcoreShell',mode:'standard',authorized:true};
- const repos=['milan9527/agentcoreshell'];assert.equal(validateScan(input,repos,[]).kind,'code');
- for(const target of ['https://github.com.evil.test/milan9527/AgentcoreShell','https://user@github.com/milan9527/AgentcoreShell','https://github.com/other/repo','http://github.com/milan9527/AgentcoreShell'])assert.throws(()=>validateScan({...input,target},repos,[]));
- assert.throws(()=>validateScan({...input,authorized:false},repos,[]));
- assert.throws(()=>validateScan({...input,kind:'web',target:'https://example.com'},repos,[]));
+ assert.equal(validateScan(input).kind,'code');
+ assert.equal(validateScan({...input,target:'https://github.com/other/repo.git'}).target,'https://github.com/other/repo');
+ for(const target of ['https://github.com.evil.test/milan9527/AgentcoreShell','https://user@github.com/milan9527/AgentcoreShell','http://github.com/milan9527/AgentcoreShell','https://github.com/owner','https://github.com/owner/repo/tree/main','https://github.com:8443/owner/repo'])assert.throws(()=>validateScan({...input,target}));
 });
 
 test('inactivity stops at ten minutes without an additional grace period',()=>{
@@ -47,22 +46,23 @@ test('paused GPU never reserves stop after inactivity',()=>{
  const s={...initial(),phase:'active',stopPaused:true,stopAt:1};
  assert.equal(transition(s,{type:'reserveStop'},999999).phase,'active');
 });
-test('AgentCore accepts authorized code, web and API targets',()=>{
- const input={engine:'agentcore',kind:'web',target:'https://example.com',mode:'quick',authorized:true};
- assert.equal(validateScan(input,[],['example.com']).engine,'agentcore');
- assert.throws(()=>validateScan({...input,engine:'other'},[],['example.com']));
- assert.throws(()=>validateScan({...input,kind:'code'},[],['example.com']));
- assert.throws(()=>validateScan(input,[],[]));
- const code={...input,kind:'code',target:'https://github.com/milan9527/SecurityScan'};
- assert.equal(validateScan(code,['milan9527/SecurityScan'],[]).target,code.target);
- assert.throws(()=>validateScan(code,[],['github.com']));
- assert.throws(()=>validateScan({...code,target:code.target+'/other'},['milan9527/SecurityScan'],[]));
- assert.equal(validateScan({...input,kind:'api'},[],['example.com']).kind,'api');
+test('both engines accept code, web and API without configured suggestions',()=>{
+ for(const engine of ['ecs','agentcore']) {
+  for(const [kind,target] of [['code','https://github.com/other/repo'],['web','https://other.example.com/Page'],['api','https://api.example.com:8443/v1']]) {
+   const input={engine,kind,target,mode:'quick',authorized:true};
+   assert.equal(validateScan(input).target,target);
+   assert.equal(validateScan(input,[],[]).engine,engine);
+   assert.equal(validateScan(input,['unrelated/repository'],['unrelated.example.com']).kind,kind);
+  }
+ }
 });
 
-test('mixed-case saved targets authorize equivalent hosts and repos',()=>{
- const input={kind:'code',target:'https://github.com/owner/repo',mode:'quick',authorized:true};
- assert.equal(validateScan(input,['Owner/Repo'],[]).kind,'code');
- assert.equal(validateScan({...input,kind:'web',target:'https://app.example.com/CaseSensitive'},[],['APP.Example.COM:443']).target,'https://app.example.com/CaseSensitive');
- assert.throws(()=>validateScan({...input,kind:'web',target:'https://other.example.com'},[],['APP.Example.COM']));
+test('target normalization preserves path case and basic scan validation',()=>{
+ const input={kind:'web',target:'https://APP.Example.COM:443/CaseSensitive',mode:'quick',authorized:true};
+ assert.equal(validateScan(input).target,'https://app.example.com/CaseSensitive');
+ assert.equal(validateScan({...input,kind:'code',target:'https://GitHub.com/Owner/Repo'}).target,'https://github.com/Owner/Repo');
+ for(const kind of ['web','api']) {
+  for(const target of ['not a URL','http://example.com','https://user:password@example.com','https://example.com?q=1','https://example.com/#section'])assert.throws(()=>validateScan({...input,kind,target}));
+ }
+ for(const change of [{authorized:false},{authorized:'true'},{engine:'other'},{kind:'other'},{mode:'other'},{instructions:'x'.repeat(4001)}])assert.throws(()=>validateScan({...input,...change}));
 });

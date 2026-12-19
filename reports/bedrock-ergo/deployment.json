@@ -1,0 +1,139 @@
+{
+  "deployed_at": "2026-12-19T10:28:09.375708+00:00",
+  "url": "https://dddps7roghlvq.cloudfront.net/",
+  "region": "ap-south-1",
+  "release": "ergo-flex-20261219T101153Z",
+  "images": {
+    "api": {
+      "base": "632930644527.dkr.ecr.ap-south-1.amazonaws.com/strix-console-api@sha256:f80aafe3d3e9d9f63c557820c9feb9864037608b1a9f586afcede4ffd110e9af",
+      "image": "632930644527.dkr.ecr.ap-south-1.amazonaws.com/strix-console-api:ergo-flex-20261219T101153Z",
+      "repository": "strix-console-api",
+      "digest": "sha256:f0913e6ca7d9d4ec932fdc9a8c4c3ddc464dc73371721195407729f0dcd09de8",
+      "uri": "632930644527.dkr.ecr.ap-south-1.amazonaws.com/strix-console-api@sha256:f0913e6ca7d9d4ec932fdc9a8c4c3ddc464dc73371721195407729f0dcd09de8"
+    },
+    "worker": {
+      "base": "632930644527.dkr.ecr.ap-south-1.amazonaws.com/strix-console-worker@sha256:58d43e827465c431b23ed0ca95193f0155e12d0cc6b87b42fe6f46feeae6bd34",
+      "image": "632930644527.dkr.ecr.ap-south-1.amazonaws.com/strix-console-worker:ergo-flex-20261219T101153Z",
+      "repository": "strix-console-worker",
+      "digest": "sha256:c43e4872433dc90a47b105c3062cf911a0b50a80ffc4aaa1d71a0855ef663045",
+      "uri": "632930644527.dkr.ecr.ap-south-1.amazonaws.com/strix-console-worker@sha256:c43e4872433dc90a47b105c3062cf911a0b50a80ffc4aaa1d71a0855ef663045"
+    },
+    "runtime": {
+      "base": "632930644527.dkr.ecr.ap-south-1.amazonaws.com/strix-agentcore-microvm@sha256:b727073ac32767ac609ef4f3902cb71662ee264fb8767e18b879a9f0db35a2bb",
+      "image": "632930644527.dkr.ecr.ap-south-1.amazonaws.com/strix-agentcore-microvm:ergo-flex-20261219T101153Z",
+      "repository": "strix-agentcore-microvm",
+      "digest": "sha256:4fd7a496a4b18ad9b75e5ab33e152ff70de3564f5ade9f2931f05fe6d6cdac6a",
+      "uri": "632930644527.dkr.ecr.ap-south-1.amazonaws.com/strix-agentcore-microvm@sha256:4fd7a496a4b18ad9b75e5ab33e152ff70de3564f5ade9f2931f05fe6d6cdac6a"
+    }
+  },
+  "builds": {
+    "console": {
+      "id": "strix-console-build:a30c4097-e28e-48b0-801a-90d9e499593d",
+      "region": "ap-south-1",
+      "source": "s3://strix-console-build-artifacts-gqrnjsjzlrla/source/ergo-flex-20261219T101153Z.zip",
+      "status": "SUCCEEDED",
+      "logs": {
+        "groupName": "/aws/codebuild/strix-console-build",
+        "streamName": "a30c4097-e28e-48b0-801a-90d9e499593d",
+        "deepLink": "https://console.aws.amazon.com/cloudwatch/home?region=ap-south-1#logsV2:log-groups/log-group/$252Faws$252Fcodebuild$252Fstrix-console-build/log-events/a30c4097-e28e-48b0-801a-90d9e499593d",
+        "cloudWatchLogsArn": "arn:aws:logs:ap-south-1:632930644527:log-group:/aws/codebuild/strix-console-build:log-stream:a30c4097-e28e-48b0-801a-90d9e499593d"
+      }
+    },
+    "runtime": {
+      "id": "strix-agentcore-microvm:93874dd4-146e-4542-b6e1-0eda5b3f4b3c",
+      "region": "us-east-1",
+      "source": "s3://strix-microvm-build-632930644527-us-east-1/source/ergo-flex-20261219T101153Z.zip",
+      "status": "SUCCEEDED",
+      "logs": {
+        "groupName": "/aws/codebuild/strix-agentcore-microvm",
+        "streamName": "93874dd4-146e-4542-b6e1-0eda5b3f4b3c",
+        "deepLink": "https://console.aws.amazon.com/cloudwatch/home?region=us-east-1#logsV2:log-groups/log-group/$252Faws$252Fcodebuild$252Fstrix-agentcore-microvm/log-events/93874dd4-146e-4542-b6e1-0eda5b3f4b3c",
+        "cloudWatchLogsArn": "arn:aws:logs:us-east-1:632930644527:log-group:/aws/codebuild/strix-agentcore-microvm:log-stream:93874dd4-146e-4542-b6e1-0eda5b3f4b3c",
+        "cloudWatchLogs": {
+          "status": "ENABLED",
+          "groupName": "/aws/codebuild/strix-agentcore-microvm"
+        }
+      }
+    }
+  },
+  "source_sha256": "230dc38221a397958627651228f6baedd1204f321288dbdfb5a518b4ab6941a5",
+  "ecs_task_definitions": {
+    "Worker": "arn:aws:ecs:ap-south-1:632930644527:task-definition/strix-console-WorkerTask-kqpMbpbuX3hF:9",
+    "Api": "arn:aws:ecs:ap-south-1:632930644527:task-definition/strix-console-ApiTask-uAlnHxAJmNay:13"
+  },
+  "ecs_status": "COMPLETED",
+  "runtime": {
+    "arn": "arn:aws:bedrock-agentcore:ap-south-1:632930644527:runtime/strix_microvm-XyCxJLGrBM",
+    "version": "12",
+    "status": "READY",
+    "endpoint_live_version": "12"
+  },
+  "cloudfront": {
+    "distribution": "ESZSZQZ3PKY9V",
+    "invalidation": "I41MXF0DU9BD4OHL18SVMIBMON",
+    "status": "Completed"
+  },
+  "models": [
+    "gpu",
+    "bedrock",
+    "bedrock-ergo"
+  ],
+  "ergo": {
+    "model": "global.amazon.ergo-1.0",
+    "service_tier": "flex"
+  },
+  "validation": [
+    {
+      "engine": "ecs",
+      "id": "75c81081-ef9a-469b-8f88-1cfe2222eb16",
+      "status": "completed",
+      "duration_seconds": 28,
+      "exit_code": 0,
+      "report_bytes": 19837,
+      "online_results_status": 200,
+      "online_files": 8,
+      "finding_count": 0,
+      "report_markdown": true,
+      "models": [
+        "bedrock/converse/global.amazon.ergo-1.0"
+      ]
+    },
+    {
+      "engine": "agentcore",
+      "id": "0df670cb-aedf-4a35-af10-99846cc48a1d",
+      "status": "completed",
+      "duration_seconds": 74,
+      "exit_code": 0,
+      "report_bytes": 5029,
+      "online_results_status": 200,
+      "online_files": 7,
+      "finding_count": 0,
+      "report_markdown": true,
+      "models": [
+        "bedrock/converse/global.amazon.ergo-1.0"
+      ]
+    }
+  ],
+  "browser": {
+    "login": true,
+    "models": [
+      "GPU · GLM 5.3",
+      "Amazon Bedrock · GLM 5.3",
+      "Amazon Bedrock · Ergo 1.0"
+    ],
+    "ecs_ergo_enabled": true,
+    "agentcore_ergo_enabled": true,
+    "glm_bedrock_enabled": true,
+    "gpu_stopped_submission_blocked": true,
+    "mobile_overflow": false,
+    "page_errors": []
+  },
+  "local_tests": {
+    "console": 23,
+    "runtime": 16
+  },
+  "gpu_state": "stopped",
+  "task_leases_released": true,
+  "scope": "README-only deployment smoke tests; no vulnerability coverage claim",
+  "deployment_method": "Updated existing ECS/AgentCore resources and additive IAM policy; retained live configuration and pinned base-image digests."
+}

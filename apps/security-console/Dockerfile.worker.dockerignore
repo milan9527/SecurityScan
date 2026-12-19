@@ -1,0 +1,16 @@
+**
+!strix-src
+!strix-src/**
+strix-src/.git
+strix-src/.venv
+strix-src/**/__pycache__
+!strix_bedrock_params.patch
+!strix_context_budget.patch
+!scripts
+!scripts/apply-strix-patches.sh
+!apps
+!apps/security-console
+!apps/security-console/package.json
+!apps/security-console/package-lock.json
+!apps/security-console/server
+!apps/security-console/server/**

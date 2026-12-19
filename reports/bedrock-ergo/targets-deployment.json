@@ -1,0 +1,130 @@
+{
+  "deployed_at": "2026-12-19T10:34:30.298445+00:00",
+  "url": "https://dddps7roghlvq.cloudfront.net/",
+  "release": {
+    "tag": "open-targets-20261219T102904Z",
+    "base": "632930644527.dkr.ecr.ap-south-1.amazonaws.com/strix-console-api@sha256:f0913e6ca7d9d4ec932fdc9a8c4c3ddc464dc73371721195407729f0dcd09de8",
+    "previous_task": "arn:aws:ecs:ap-south-1:632930644527:task-definition/strix-console-ApiTask-uAlnHxAJmNay:13",
+    "image": "632930644527.dkr.ecr.ap-south-1.amazonaws.com/strix-console-api:open-targets-20261219T102904Z",
+    "repository": "strix-console-api",
+    "source_sha256": "24ae2905d06bb7dd191bada1f07eccae95159498790c9749dcbb1f7eb6df6e0f",
+    "build_id": "strix-console-build:83c1a10e-a139-416e-810d-919c6690c9c0",
+    "uri": "632930644527.dkr.ecr.ap-south-1.amazonaws.com/strix-console-api@sha256:54809a609d8aedfbbbf8987b50293ab722d83d85d528487db0ed2ff44fbdeef0",
+    "task": "arn:aws:ecs:ap-south-1:632930644527:task-definition/strix-console-ApiTask-uAlnHxAJmNay:14",
+    "frontend_invalidation": "I42FVD9204N1LE4OW168PPQQAT"
+  },
+  "ecs_status": "COMPLETED",
+  "runtime_version": "12",
+  "cloudfront_status": "Completed",
+  "target_policy": "Any valid HTTPS GitHub repository, web or API address; saved targets are optional suggestions. Login and testing authorization confirmation remain required.",
+  "validation": {
+    "checks": [
+      {
+        "engine": "ecs",
+        "kind": "code",
+        "target": "https://github.com/unlisted-owner/unlisted-repository",
+        "target_validation": "passed",
+        "invalid_mode_gate_status": 400,
+        "enqueued": false
+      },
+      {
+        "engine": "ecs",
+        "kind": "web",
+        "target": "https://dddps7roghlvq.cloudfront.net",
+        "target_validation": "passed",
+        "invalid_mode_gate_status": 400,
+        "enqueued": false
+      },
+      {
+        "engine": "ecs",
+        "kind": "api",
+        "target": "https://dddps7roghlvq.cloudfront.net/api/auth/me",
+        "target_validation": "passed",
+        "invalid_mode_gate_status": 400,
+        "enqueued": false
+      },
+      {
+        "engine": "agentcore",
+        "kind": "code",
+        "target": "https://github.com/unlisted-owner/unlisted-repository",
+        "target_validation": "passed",
+        "invalid_mode_gate_status": 400,
+        "enqueued": false
+      },
+      {
+        "engine": "agentcore",
+        "kind": "web",
+        "target": "https://dddps7roghlvq.cloudfront.net",
+        "target_validation": "passed",
+        "invalid_mode_gate_status": 400,
+        "enqueued": false
+      },
+      {
+        "engine": "agentcore",
+        "kind": "api",
+        "target": "https://dddps7roghlvq.cloudfront.net/api/auth/me",
+        "target_validation": "passed",
+        "invalid_mode_gate_status": 400,
+        "enqueued": false
+      }
+    ],
+    "invalid_url_rejected": true,
+    "authorization_confirmation_required": true,
+    "login_required": true,
+    "models": [
+      "gpu",
+      "bedrock",
+      "bedrock-ergo"
+    ],
+    "saved_hosts": [
+      "d2lzuin0v5sxyg.cloudfront.net",
+      "d2ftly69nn6atp.cloudfront.net"
+    ],
+    "self_host_not_in_suggestions": true
+  },
+  "browser": {
+    "empty_suggestions_enabled": true,
+    "unlisted_targets_enabled": true,
+    "suggestion_copy": true,
+    "login": true,
+    "models": [
+      "GPU · GLM 5.3",
+      "Amazon Bedrock · GLM 5.3",
+      "Amazon Bedrock · Ergo 1.0"
+    ],
+    "ecs_ergo_enabled": true,
+    "agentcore_ergo_enabled": true,
+    "glm_bedrock_enabled": true,
+    "gpu_stopped_submission_blocked": true,
+    "mobile_overflow": false,
+    "page_errors": []
+  },
+  "self_check": {
+    "id": "76d28edd-7b02-4dc2-96da-0eba1204c171",
+    "engine": "ecs",
+    "kind": "web",
+    "target": "https://dddps7roghlvq.cloudfront.net",
+    "modelProvider": "bedrock-ergo",
+    "status": "completed",
+    "durationSeconds": 28,
+    "exitCode": 0,
+    "error": null,
+    "artifactError": null,
+    "online_results_status": 200,
+    "report_files": 8,
+    "report_bytes": 7087,
+    "report_markdown": true,
+    "ergo_run_metadata": true
+  },
+  "local_console_tests": 23,
+  "frontend_build": "passed",
+  "gpu_state": "stopped",
+  "task_leases_released": true,
+  "scope": "One unauthenticated GET to the owned console homepage; no vulnerability coverage claim.",
+  "cleanup": {
+    "temporary_user_deleted": true,
+    "temporary_sessions_deleted": 5,
+    "old_cookie_status": 401,
+    "local_credentials_deleted": true
+  }
+}
