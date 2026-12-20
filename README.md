@@ -2,6 +2,8 @@
 
 GLM-5.3 与 Strix 的安全测试、漏洞核验和推理性能记录，支持 GPU 自部署 GLM-5.3、Amazon Bedrock GLM-5.3 和 Amazon Bedrock Ergo，包含模型部署与大型仓库审计。
 
+同仓库实测：[Bedrock GLM 5.3 与 Ergo 扫描对比（2026-12-19）](reports/bedrock-glm-ergo-comparison-20261219/README.md)，包含耗时、估算费用、发现差异，以及 Ergo 覆盖完整性标记的原因。
+
 ## 新增 Bedrock Ergo（2026-12-19）
 
 保留 GPU GLM-5.3、Bedrock GLM-5.3 及原有 GLM 启动脚本，新增 `Amazon Bedrock · Ergo 1.0` 模型选项。ECS 和 AgentCore Runtime 均按任务选择模型；旧任务及未指定模型的 API 请求仍默认使用 GPU。

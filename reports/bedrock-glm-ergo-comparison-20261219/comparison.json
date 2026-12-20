@@ -1,0 +1,208 @@
+{
+  "target": "https://github.com/milan9527/agentcore-superagent-update",
+  "compared_scans": {
+    "glm": {
+      "job_id": "86035902-a76b-48e6-bd54-05fe242b1886",
+      "run_id": "repository_4f38",
+      "target": "https://github.com/milan9527/agentcore-superagent-update",
+      "created_at_utc": "2026-12-19T14:30:12+00:00",
+      "engine": "ecs",
+      "mode": "standard",
+      "scope_mode": "full",
+      "custom_instructions": "",
+      "status": "completed",
+      "exit_code": 2,
+      "duration_seconds": 3774,
+      "finding_count": 56,
+      "severity_counts": {
+        "high": 16,
+        "medium": 26,
+        "critical": 4,
+        "low": 5,
+        "info": 5
+      },
+      "finding_classes": {
+        "dynamic": 42,
+        "dependency_cve": 14
+      },
+      "tool_calls": 1178,
+      "agent_statuses": {
+        "completed": 10
+      },
+      "coverage_summary": {
+        "surfaces_reviewed": 68,
+        "outcomes": {
+          "reported": 35,
+          "no_issue_found": 25,
+          "ruled_out": 4,
+          "not_applicable": 3,
+          "needs_follow_up": 1
+        },
+        "findings_filed": 56,
+        "gaps": 3
+      },
+      "coverage_completeness": {
+        "complete": true,
+        "scan_status": "completed",
+        "exit_reason": "finished_by_tool",
+        "caveats": []
+      },
+      "deleted_duplicate_reports": 0,
+      "metrics": {
+        "successful_requests_total": 1079,
+        "successful_requests_without_preflight": 1078,
+        "request_latency_seconds": {
+          "mean": 9.528,
+          "p50": 4.66,
+          "p95": 35.001
+        },
+        "ttft_available": 0,
+        "retries": {
+          "0": 1079
+        },
+        "output_8192_count": 0,
+        "max_output": 12355,
+        "max_input": 217652,
+        "cache_hit_share": 0.92359,
+        "usage_without_details": {
+          "requests": 1078,
+          "input_tokens": 133837178,
+          "output_tokens": 919128,
+          "cost": 32.446883112
+        },
+        "unique_tool_agent_ids": 10
+      },
+      "artifact_key": "reports/74dd1b14-b061-4190-9eb1-b5220d61a857/86035902-a76b-48e6-bd54-05fe242b1886.tar.gz",
+      "agent_count_including_root": 10,
+      "agent_stop_flags": {
+        "budget_stopped": false,
+        "reserve_stopped": false,
+        "budget_paused": false,
+        "operator_paused": false
+      },
+      "model": "global.zai.glm-5.3",
+      "service_tier": "flex",
+      "configured_max_output_tokens": 32768,
+      "agent_stop_events": []
+    },
+    "ergo": {
+      "job_id": "b5c28913-b138-47e7-a47f-6f00a14f6bfb",
+      "run_id": "repository_fdda",
+      "target": "https://github.com/milan9527/agentcore-superagent-update",
+      "created_at_utc": "2026-12-19T12:52:01+00:00",
+      "engine": "ecs",
+      "mode": "standard",
+      "scope_mode": "full",
+      "custom_instructions": "",
+      "status": "completed",
+      "exit_code": 2,
+      "duration_seconds": 3404,
+      "finding_count": 40,
+      "severity_counts": {
+        "medium": 16,
+        "high": 20,
+        "critical": 3,
+        "low": 1
+      },
+      "finding_classes": {
+        "dependency_cve": 10,
+        "dynamic": 30
+      },
+      "tool_calls": 2335,
+      "agent_statuses": {
+        "completed": 17,
+        "stopped": 2
+      },
+      "coverage_summary": {
+        "surfaces_reviewed": 110,
+        "outcomes": {
+          "reported": 50,
+          "no_issue_found": 15,
+          "ruled_out": 38,
+          "not_applicable": 2,
+          "needs_follow_up": 5
+        },
+        "findings_filed": 40,
+        "gaps": 15
+      },
+      "coverage_completeness": {
+        "complete": false,
+        "scan_status": "completed",
+        "exit_reason": "finished_by_tool",
+        "caveats": [
+          "2 agent(s) did not finish cleanly (Residual SCA Resolver, Workspace Symlink Verifier); any surface they held is under-covered."
+        ]
+      },
+      "deleted_duplicate_reports": 3,
+      "metrics": {
+        "successful_requests_total": 977,
+        "successful_requests_without_preflight": 976,
+        "request_latency_seconds": {
+          "mean": 16.395,
+          "p50": 10.438,
+          "p95": 50.331
+        },
+        "ttft_available": 0,
+        "retries": {
+          "0": 977
+        },
+        "output_8192_count": 15,
+        "max_output": 8192,
+        "max_input": 586354,
+        "cache_hit_share": 0.96088,
+        "usage_without_details": {
+          "requests": 976,
+          "input_tokens": 224783728,
+          "output_tokens": 1204415,
+          "cost": 21.08337
+        },
+        "unique_tool_agent_ids": 19
+      },
+      "artifact_key": "reports/74dd1b14-b061-4190-9eb1-b5220d61a857/b5c28913-b138-47e7-a47f-6f00a14f6bfb.tar.gz",
+      "agent_count_including_root": 19,
+      "agent_stop_flags": {
+        "budget_stopped": false,
+        "reserve_stopped": false,
+        "budget_paused": false,
+        "operator_paused": false
+      },
+      "model": "global.amazon.ergo-1.0",
+      "service_tier": "flex",
+      "configured_max_output_tokens": 8192,
+      "agent_stop_events": [
+        {
+          "timestamp_utc": "2026-12-19T13:18:05Z",
+          "agent_id": "0583b413",
+          "agent_name": "Workspace Symlink Verifier",
+          "cascade": false,
+          "reason": "Findings and coverage are complete; remaining review is redundant."
+        },
+        {
+          "timestamp_utc": "2026-12-19T13:46:13Z",
+          "agent_id": "f58b916b",
+          "agent_name": "Residual SCA Resolver",
+          "cascade": true,
+          "reason": "Time budget reached; residual dependency rows will be closed from existing evidence and marked appropriately."
+        }
+      ]
+    }
+  },
+  "source_files": [
+    "DynamoDB job records",
+    "S3 report archives: run.json, coverage.json, vulnerabilities.json, .state/agents.json",
+    "S3 report archives: strix.log stop_agent entries"
+  ],
+  "limitations": [
+    "One run per model; repository commit SHA was not recorded in the inspected run metadata.",
+    "Model output budgets and agent plans differ; this is not a controlled model benchmark.",
+    "Costs are Strix/LiteLLM recorded estimates, not reconciled AWS charges.",
+    "Findings and severity are scanner judgments, not independent confirmation.",
+    "No TTFT samples are present; request latency is full non-streaming response duration."
+  ],
+  "metric_definitions": {
+    "agent_count_including_root": "Number of agent IDs in .state/agents.json statuses; excludes unassigned model-usage buckets.",
+    "request_latency_seconds": "Successful llm_requests with non-null agent_id, excluding the preflight; duration_ms / 1000. Percentiles use linear interpolation.",
+    "cost": "Strix/LiteLLM recorded estimate in USD; not reconciled with AWS billing.",
+    "coverage_complete": "Strix completion heuristic, not exhaustive vulnerability coverage or independent validation."
+  }
+}
